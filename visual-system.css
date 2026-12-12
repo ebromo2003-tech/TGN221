@@ -319,3 +319,24 @@ html body #toast{font-size:.9375rem;line-height:1.8;border-radius:14px;padding:1
  html body #site .lg-line-nav button{min-height:44px;font-size:.875rem}
 }
 @media(prefers-reduced-motion:reduce){html body #site *,html body #dialog *{scroll-behavior:auto;transition:none!important}}
+
+/* Reading flow for the six worked introductions. */
+html body #site .lg-compare{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--ds-surface)}
+html body #site .lg-compare :is(th,td){padding:10px 12px;text-align:start;border-bottom:1px solid var(--ds-border)}
+html body #site .lg-compare th{background:var(--ds-selected);color:var(--ds-ink)}
+html body #site .lg-compare code,html body #site .lg-worked-steps code{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;font-family:var(--product-code-font);text-align:left}
+html body #site .lg-worked-steps{list-style:decimal;padding-inline-start:2rem}
+html body #site .lg-worked-steps li{padding:8px 4px;border-bottom:1px solid var(--ds-border)}
+html body #site .lg-worked-steps code{display:block;color:var(--ds-accent)}
+html body #site .lg-example-reading{margin-block:16px 24px}
+html body #site [data-learning-part="idea"] .lg-part-head{border:0;padding:0;margin-bottom:12px}
+html body #site .lg-content details summary{cursor:pointer}
+@media(max-width:700px){
+ html body #site .lg-lesson .nb-mobile-courses{margin-bottom:8px}
+ html body #site .lg-lesson-heading{margin-bottom:12px}
+ html body #site .vf-learning-navigation .lg-position-note{display:none}
+ html body #site .vf-learning-navigation{margin-bottom:16px}
+}
+html body #site .lg-worked-steps code{width:fit-content;margin-block:4px;margin-inline:0}
+html body #site .lg-compare :is(td,th){font-size:1rem}
+html body #site .lg-compare td code{font-size:.9375rem;line-height:1.7}
