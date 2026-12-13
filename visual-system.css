@@ -340,3 +340,25 @@ html body #site .lg-content details summary{cursor:pointer}
 html body #site .lg-worked-steps code{width:fit-content;margin-block:4px;margin-inline:0}
 html body #site .lg-compare :is(td,th){font-size:1rem}
 html body #site .lg-compare td code{font-size:.9375rem;line-height:1.7}
+/* Keep the active instruction, its code and its effect in one reading area. */
+html body #site .studio-active{background:var(--ds-selected);padding:12px 16px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--ds-radius);margin-block:12px}
+html body #site .lg-trace-layout>*,html body #site .lg-trace-explanation{min-width:0}
+html body #site .studio-flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(140px,100%),1fr));gap:12px;padding:16px 0}
+html body #site .studio-flow>div{display:grid;gap:6px}
+html body #site .studio-flow code{overflow-wrap:anywhere;font-family:var(--product-code-font)}
+html body #site .studio-array caption{text-align:start;font-size:1rem;padding:8px 0}
+html body #site .studio-array :is(th,td){text-align:center}
+html body #site .studio-array .paired{background:var(--ds-selected);font-weight:700;border-inline:2px solid var(--ds-accent)}
+html body #site [data-geometry=horizontal] .horizontal,html body #site [data-geometry=vertical] .vertical,html body #site :is([data-geometry=square],[data-geometry=sum]) .t221-dashed,html body #site :is([data-geometry=root],[data-geometry=distance]) .t221-line{stroke:var(--ds-accent);stroke-width:6;stroke-dasharray:none}
+html body #site .lg-line-nav{justify-content:center}
+html body #site .lg-line-nav button{min-width:44px;min-height:44px}
+html body #site .studio-stage-short{display:none}
+@media(max-width:700px){
+ html body #site .studio-listing,html body #site .studio-stage-full{display:none}
+ html body #site .studio-stage-short{display:block}
+ html body #site .vf-learning-navigation .lg-stage-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:2px}
+ html body #site .vf-learning-navigation .lg-stage-nav button{display:grid;justify-items:center;line-height:1.4;padding:4px 1px;min-height:48px}
+ html body #site .lg-stage-nav .studio-stage-short{width:auto;height:auto;font:inherit;color:inherit;background:none;border:0}
+ html body #site .lg-trace-explanation{padding:16px}
+ html body #site .lg-lesson .nb-crumbs{padding-block:8px}
+}
