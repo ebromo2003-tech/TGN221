@@ -386,15 +386,19 @@ html body #site .studio-stage-short{display:none}
 #booklet-status[data-state=pending]::before{
  content:"";
  flex:none;
- width:1em;
- height:1em;
- border:2px solid var(--ds-border);
- border-top-color:currentColor;
- border-right-color:currentColor;
- border-radius:50%;
+ inline-size:1.375rem;
+ block-size:1.375rem;
+ background:currentColor;
+ direction:ltr;
+ --booklet-cycle:url("data:image/svg+xml,%3Csvg%20xmlns%3D'http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg'%20viewBox%3D'0%200%2024%2024'%20fill%3D'none'%20stroke%3D'black'%20stroke-width%3D'1.9'%20stroke-linecap%3D'round'%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(0%2012%2012)'%20opacity%3D'1'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(30%2012%2012)'%20opacity%3D'0.18'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(60%2012%2012)'%20opacity%3D'0.18'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(90%2012%2012)'%20opacity%3D'0.2'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(120%2012%2012)'%20opacity%3D'0.24'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(150%2012%2012)'%20opacity%3D'0.29'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(180%2012%2012)'%20opacity%3D'0.35'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(210%2012%2012)'%20opacity%3D'0.42'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(240%2012%2012)'%20opacity%3D'0.5'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(270%2012%2012)'%20opacity%3D'0.61'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(300%2012%2012)'%20opacity%3D'0.74'%2F%3E%3Cpath%20d%3D'M12%202.1v4.2'%20transform%3D'rotate(330%2012%2012)'%20opacity%3D'0.87'%2F%3E%3C%2Fsvg%3E");
+ -webkit-mask:var(--booklet-cycle) center / contain no-repeat;
+ mask:var(--booklet-cycle) center / contain no-repeat;
 }
 @media (prefers-reduced-motion:no-preference){
- #booklet-status[data-state=pending]::before{animation:booklet-verify-spin 1s linear infinite}
+ #booklet-status[data-state=pending]::before{animation:booklet-verify-spin 1.2s steps(12,end) infinite}
+}
+@media (forced-colors:active){
+ #booklet-status[data-state=pending]::before{forced-color-adjust:none;background:CanvasText}
 }
 @keyframes booklet-verify-spin{to{transform:rotate(1turn)}}
 #booklet-status[data-state=success]{color:var(--ds-success);background:color-mix(in srgb,var(--ds-success) 7%,white)}
