@@ -2,7 +2,7 @@
 (()=>{'use strict';
 // 01. CONFIGURATION — all dependencies, content and assets live in this file.
 const DATA=globalThis.TGN221Course;
-const ASSETS={"/brand/tgn-logo.jpg":"./assets/tgn-logo.jpg","/brand/hero-cinematic.webp":"./assets/hero-cinematic.webp","/reference/cover.webp":"./assets/page-1.webp","/references/TGN-NOTE.pdf":"./assets/TGN221-NOTE.pdf","/references/TGN-221-AN.pdf":"./assets/TGN221-NOTE.pdf","/references/pages/libraries.webp":"./assets/page-3.webp","/references/pages/sympy.webp":"./assets/page-4.webp","/references/pages/arrays.webp":"./assets/page-5.webp","/references/pages/roots.webp":"./assets/page-5.webp","/references/pages/distance.webp":"./assets/page-6.webp","/references/pages/plotting.webp":"./assets/page-6.webp"};
+const ASSETS={"/brand/tgn-logo.jpg":"./assets/tgn-logo.jpg","/brand/hero-cinematic.webp":"./assets/hero-cinematic.webp","/reference/cover.webp":"./assets/digital-cover.webp","/references/TGN-NOTE.pdf":"./assets/TGN221-NOTE.pdf?v=digital-1","/references/TGN-221-AN.pdf":"./assets/TGN221-NOTE.pdf?v=digital-1","/references/pages/libraries.webp":"./assets/page-3.webp","/references/pages/sympy.webp":"./assets/page-4.webp","/references/pages/arrays.webp":"./assets/page-5.webp","/references/pages/roots.webp":"./assets/page-5.webp","/references/pages/distance.webp":"./assets/page-6.webp","/references/pages/plotting.webp":"./assets/page-6.webp"};
 const KEY='tgn221.progress.v1';
 const $=(s,root=document)=>root.querySelector(s);
 const $$=(s,root=document)=>Array.from(root.querySelectorAll(s));
@@ -211,7 +211,7 @@ function dialog(title,description,body){focusBeforeDialog=document.activeElement
 function closeDialog(){const d=$('#dialog');if(d.open)d.close();if(focusBeforeDialog?.isConnected)focusBeforeDialog.focus({preventScroll:true});}
 let clipboardSequence=0;
 async function copyCode(index){const operation=++clipboardSequence,text=clips[index];if(typeof text!=='string')return;window.dispatchEvent(new CustomEvent('tgn:copy-start',{detail:{index,operation}}));try{await navigator.clipboard.writeText(text);toast('تم نسخ الكود.');}catch{const t=document.createElement('textarea');t.value=text;t.setAttribute('aria-label','كود للنسخ');t.style.cssText='position:fixed;left:-9999px;top:0';document.body.appendChild(t);t.select();let ok=false;try{ok=document.execCommand('copy');}catch{}t.remove();toast(ok?'تم نسخ الكود.':'تعذّر النسخ التلقائي؛ يمكنك تحديد الكود ونسخه يدويًا.');}finally{window.dispatchEvent(new CustomEvent('tgn:copy-done',{detail:{index,operation}}));}}
-function openAsset(key){if(ASSETS[key]&&!ASSETS[key].startsWith("data:")){window.open(ASSETS[key],"_blank","noopener");return;}const data=ASSETS[key];if(!data)return;try{const [header,encoded]=data.split(','),bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:header.match(/data:(.*?);/)?.[1]||'application/pdf'}));window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{toast('تعذّر فتح المرجع في هذا المتصفح.');}}
+function openAsset(key){if(key.endsWith(".pdf")){openDigitalBooklet();return;}if(ASSETS[key]&&!ASSETS[key].startsWith("data:")){window.open(ASSETS[key],"_blank","noopener");return;}const data=ASSETS[key];if(!data)return;try{const [header,encoded]=data.split(','),bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0)),url=URL.createObjectURL(new Blob([bytes],{type:header.match(/data:(.*?);/)?.[1]||'application/pdf'}));window.open(url,'_blank','noopener');setTimeout(()=>URL.revokeObjectURL(url),60000);}catch{toast('تعذّر فتح المرجع في هذا المتصفح.');}}
 $('#dialog').addEventListener('click',e=>{const d=$('#dialog');if(e.target!==d)return;const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closeDialog();});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&menuOpen)closeMenu(true);});
 document.addEventListener('click',e=>{const a=e.target.closest?.('a');if(a){const href=a.getAttribute('href')||'';if(href.startsWith('#')&&!href.startsWith('#/')){const target=document.getElementById(href.slice(1));if(target){e.preventDefault();target.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth'});if(href==='#main')target.focus({preventScroll:true});return;}}if(href.startsWith('/references/')){e.preventDefault();openAsset(href);return;}}
@@ -536,6 +536,110 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&UI.playing
 document.addEventListener('keydown',e=>{const current=e.target.closest?.('[data-act="loop-jump"]');if(!current||e.altKey||e.ctrlKey||e.metaKey||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End'].includes(e.key))return;e.preventDefault();let next=UI.step;if(e.key==='Home')next=0;else if(e.key==='End')next=loopStates.length-1;else next+=e.key==='ArrowLeft'||e.key==='ArrowDown'?1:-1;stopLoop();UI.step=Math.max(0,Math.min(loopStates.length-1,next));render(true);document.querySelector('[data-act="loop-jump"][data-index="'+UI.step+'"]')?.focus({preventScroll:true});});
 
 document.addEventListener('click',e=>{const a=e.target.closest?.('.range-learning-stages a');if(a)document.getElementById(a.hash.slice(1))?.focus({preventScroll:true});});
+
+// The encrypted PDF verifies the code in the browser. Only the active reader owns a PDF worker.
+function openDigitalBooklet() {
+ const existing=document.querySelector('.booklet-dialog');
+ if(existing?.open)return;
+ const url=ASSETS['/references/TGN-NOTE.pdf'];
+ const opener=document.activeElement;
+ const modal=document.createElement('dialog');
+ modal.className='booklet-dialog';
+ modal.setAttribute('aria-labelledby','booklet-heading');
+ modal.setAttribute('dir','rtl');
+ modal.innerHTML=`
+  <div class="booklet-heading"><h2 id="booklet-heading">المذكرة الأصلية</h2><button type="button" class="booklet-close" aria-label="إغلاق">×</button></div>
+  <form class="booklet-form" novalidate>
+   <label for="booklet-code">أدخل رمز فتح المذكرة</label>
+   <input id="booklet-code" type="password" dir="ltr" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="booklet-status">
+   <button class="button" type="submit">تحقّق من الرمز</button>
+  </form>
+  <p id="booklet-status" role="status" aria-live="polite"></p>
+  <div class="booklet-result" hidden>
+   <button type="button" class="button" data-read>اقرأ المذكرة</button>
+   <a class="text-button" href="${esc(url)}" download="TGN221 NOTE - DIGITAL.pdf">تنزيل الملف الأصلي</a>
+  </div>
+  <div class="booklet-reader" hidden>
+   <nav aria-label="صفحات المذكرة"><button class="button secondary" data-prev>السابق</button><label>الصفحة <select aria-label="انتقل إلى الصفحة"></select></label><button class="button secondary" data-next>التالي</button></nav>
+   <div class="booklet-sheet"></div>
+  </div>`;
+ document.body.append(modal);
+ const form=modal.querySelector('form'),input=form.querySelector('input'),submit=form.querySelector('button');
+ const status=modal.querySelector('[role=status]'),result=modal.querySelector('.booklet-result'),reader=modal.querySelector('.booklet-reader');
+ const prev=reader.querySelector('[data-prev]'),next=reader.querySelector('[data-next]'),select=reader.querySelector('select');
+ const read=result.querySelector('[data-read]'),sheet=reader.querySelector('.booklet-sheet');
+ let loading=null,pdf=null,rendering=null,generation=0,currentPage=1;
+ function message(state,text){status.dataset.state=state;status.textContent=text;}
+ function invalid(text){message('error',text);input.setAttribute('aria-invalid','true');input.focus();input.select();}
+ modal.querySelector('.booklet-close').onclick=()=>modal.close();
+ modal.addEventListener('close',()=>{
+  generation++;
+  rendering?.cancel();
+  loading?.destroy().catch(()=>{});
+  input.value='';modal.remove();
+  if(opener?.isConnected)opener.focus({preventScroll:true});
+ },{once:true});
+ input.addEventListener('input',()=>{input.removeAttribute('aria-invalid');message('','');});
+ form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  if(submit.disabled)return;
+  if(!input.value){invalid('اكتب الرمز أولًا، ثم اضغط على التحقّق.');return;}
+  submit.disabled=true;input.readOnly=true;
+  message('pending','جارٍ التحقّق من الرمز…');
+  try{
+   const api=await import('./assets/pdf-reader/pdf.min.mjs');
+   if(!modal.open)return;
+   api.GlobalWorkerOptions.workerSrc=new URL('./assets/pdf-reader/pdf.worker.min.mjs',document.baseURI).href;
+   loading=api.getDocument({url,password:input.value,isEvalSupported:false});
+   pdf=await loading.promise;
+   if(!modal.open)return;
+   input.value='';form.hidden=true;result.hidden=false;
+   message('success','شكرًا لثقتك بنا! المذكرة جاهزة للقراءة.');
+   read.focus();
+  }catch(error){
+   if(!modal.open)return;
+   const failed=loading;loading=null;
+   if(failed)await failed.destroy().catch(()=>{});
+   if(!modal.open)return;
+   if(error.name==='PasswordException')invalid('الرمز غير صحيح. تأكّد من الأحرف الكبيرة والصغيرة والرموز، ثم حاول مرة أخرى.');
+   else message('error','تعذّر تحميل المذكرة. تحقّق من الاتصال ثم أعد المحاولة.');
+  }finally{submit.disabled=false;input.readOnly=false;}
+ });
+ async function showPage(number){
+  const version=++generation;
+  rendering?.cancel();
+  currentPage=number;prev.disabled=number===1;next.disabled=number===pdf.numPages;select.value=String(number);
+  sheet.setAttribute('aria-busy','true');
+  try{
+   const page=await pdf.getPage(number);
+   if(version!==generation)return;
+   const size=page.getViewport({scale:1});
+   const viewport=page.getViewport({scale:Math.min(1800,Math.max(720,Math.round(sheet.clientWidth*(window.devicePixelRatio||1))))/size.width});
+   const canvas=document.createElement('canvas');
+   canvas.width=Math.ceil(viewport.width);canvas.height=Math.ceil(viewport.height);
+   canvas.setAttribute('role','img');canvas.setAttribute('aria-label','صفحة '+number+' من المذكرة');
+   rendering=page.render({canvas,canvasContext:canvas.getContext('2d'),viewport});
+   await rendering.promise;
+   if(version!==generation)return;
+   sheet.replaceChildren(canvas);
+   message('','الصفحة '+number+' من '+pdf.numPages);
+   const content=await page.getTextContent();
+   if(version!==generation)return;
+   if(content.items.length){const transcript=document.createElement('span');transcript.className='booklet-transcript';transcript.textContent=content.items.map(item=>item.str).filter(Boolean).join(' ');sheet.append(transcript);}
+  }catch(error){
+   if(version===generation)message('error','تعذّر عرض الصفحة. يمكنك إعادة اختيارها أو تنزيل الملف الأصلي.');
+  }finally{if(version===generation)sheet.removeAttribute('aria-busy');}
+ }
+ read.onclick=()=>{
+  modal.classList.add('is-reading');reader.hidden=false;read.hidden=true;
+  for(let i=1;i<=pdf.numPages;i++)select.add(new Option(i+' / '+pdf.numPages,String(i)));
+  select.focus();showPage(1);
+ };
+ prev.onclick=()=>showPage(Math.max(1,currentPage-1));
+ next.onclick=()=>showPage(Math.min(pdf.numPages,currentPage+1));
+ select.onchange=()=>showPage(Number(select.value));
+ modal.showModal();input.focus();
+}
 
 /* This file is inserted inside the original TGN application closure by build.cjs.
    Original navigation, layout, motion, dialogs and persistence are retained. */
