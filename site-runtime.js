@@ -541,7 +541,7 @@ document.addEventListener('click',e=>{const a=e.target.closest?.('.range-learnin
 const openDigitalBooklet = (() => {
   const panelDialog=document.getElementById('dialog');
   const url=ASSETS['/references/TGN-NOTE.pdf'];
-  let session=null,attempt=null;
+  let session=null,attempt=null,encryptedFile=null;
 
   const icon=kind=>'<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(kind==='lock'?'<rect x="5" y="10" width="14" height="11" rx="3"/><path d="M8 10V7a4 4 0 0 1 8 0v3m-4 5v2"/>':kind==='eye'?'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>':kind==='hide'?'<path d="m3 3 18 18M10 5.2a13 13 0 0 1 2-.2c6 0 10 7 10 7a19 19 0 0 1-3.2 3.8M6.4 6.4A23 23 0 0 0 2 12s4 7 10 7a13 13 0 0 0 5.6-1.4M10 10a3 3 0 0 0 4 4"/>':'<path d="M20 12H4m6-6-6 6 6 6"/>')+'</svg>';
   const resultIcon=success=>'<svg class="px-result-icon '+(success?'px-result-correct':'px-result-incorrect')+'" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><circle cx="16" cy="16" r="14.3" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="16" cy="16" r="11.6" fill="currentColor"/><path d="'+(success?'m9.5 16 4.3 4.2 8.8-9.3':'m11.5 11.5 9 9m0-9-9 9')+'" fill="none" stroke="#fff" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -570,7 +570,7 @@ const openDigitalBooklet = (() => {
    if(submit.disabled)return;
    function invalid(text){input.setAttribute('aria-invalid','true');message('error',text);input.focus({preventScroll:true});input.select();}
    if(!input.value){invalid('أدخل رمز الوصول أولًا، ثم حاول مجددًا.');return;}
-   const request={task:null};attempt=request;
+   const request={task:null,controller:new AbortController()};attempt=request;
    const active=()=>attempt===request&&panelDialog.open&&panel.isConnected;
    const label=submit.querySelector('.jt-button-label');
    panel.dataset.state='busy';submit.disabled=true;label.textContent='يرجى الانتظار';input.readOnly=true;input.removeAttribute('aria-invalid');
@@ -579,7 +579,16 @@ const openDigitalBooklet = (() => {
     const api=await import('./assets/pdf-reader/pdf.min.mjs');
     if(!active())return;
     api.GlobalWorkerOptions.workerSrc=new URL('./assets/pdf-reader/pdf.worker.min.mjs',document.baseURI).href;
-    request.task=api.getDocument({url,password:input.value,isEvalSupported:false});
+    if(!encryptedFile){
+     const response=await fetch(url,{signal:request.controller.signal});
+     if(!response.ok)throw Error('Booklet download failed');
+     const file=await response.blob();
+     if(!active())return;
+     encryptedFile=file;
+    }
+    const bytes=new Uint8Array(await encryptedFile.arrayBuffer());
+    if(!active())return;
+    request.task=api.getDocument({data:bytes,password:input.value,isEvalSupported:false});
     const pdf=await request.task.promise;
     const dimensions=[];
     for(let index=1;index<=pdf.numPages;index++){
@@ -589,7 +598,7 @@ const openDigitalBooklet = (() => {
      dimensions.push({width,height});
     }
     if(!active())return;
-    session={pdf,dimensions,url,fingerprint:pdf.fingerprints[0]};
+    session={pdf,dimensions,url:URL.createObjectURL(encryptedFile),fingerprint:pdf.fingerprints[0]};
     request.task=null;
     input.value='';panel.dataset.state='success';
       panelDialog.querySelector('#dialog-description').textContent='نسختك جاهزة للقراءة. افتح المذكرة للمتابعة.';
@@ -619,7 +628,7 @@ const openDigitalBooklet = (() => {
   });
   panelDialog.addEventListener('close',()=>{
    if(panelDialog.open)return;
-   const request=attempt;attempt=null;
+   const request=attempt;attempt=null;request?.controller.abort();
    if(request?.task){request.task.destroy().catch(()=>{});request.task=null;}
    const input=panelDialog.querySelector('#booklet-code');if(input)input.value='';
   });
