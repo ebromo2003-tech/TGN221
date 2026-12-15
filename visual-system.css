@@ -458,3 +458,22 @@ html body #dialog .ba-actions .secondary{border-radius:999px}
 html:has(#booklet-reader[open],#dialog[data-tone=booklet][open]){overflow:hidden;scrollbar-gutter:stable}
 @media(max-width:600px){.ba-preview .ba-lock{display:block}}
 .br-viewport{background:color-mix(in srgb,var(--ds-success) 9%,var(--ds-page))}
+
+/* A compact reading note shared by the home page, lesson summary and results. */
+html body #site .t221-recommendations{max-inline-size:68ch;color:var(--ds-body);text-align:start}
+html body #site .t221-recommendations>summary{display:flex;align-items:center;gap:.6rem;min-height:48px;color:var(--ds-ink);font-size:1rem;font-weight:600}
+html body #site .t221-recommendations>summary small{margin-inline-start:auto;color:var(--ds-muted);font-size:.8rem;font-weight:400}
+html body #site .t221-recommendations dl{margin:0}
+html body #site .t221-recommendations dl>div{display:grid;grid-template-columns:minmax(6.5rem,auto) 1fr;gap:1rem;padding:.7rem .25rem;border-block-end:1px solid var(--ds-border);align-items:baseline}
+html body #site .t221-recommendations :is(dt,dd){margin:0;font-size:.9375rem;line-height:1.85}
+html body #site .t221-recommendations dt{color:var(--ds-ink);font-weight:600}
+html body #site .t221-recommendations dd{color:var(--ds-body);font-weight:400}
+html body #site .t221-recommendations code{display:inline-block;unicode-bidi:isolate;font-family:var(--product-code-font);font-size:.94em;white-space:nowrap}
+html body #site .t221-recommendations .t221-note-end{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.25rem 1rem;padding-block:.65rem}
+html body #site .t221-recommendations .t221-note-end p{margin:0;color:var(--ds-muted);font-size:.9rem;line-height:1.7}
+html body #site .t221-recommendations .t221-note-end a{min-height:44px;display:inline-flex;align-items:center;font-size:.9rem}
+@media(max-width:600px){
+ html body #site .t221-recommendations dl>div{grid-template-columns:1fr;gap:.12rem}
+}
+html body #site .t221-recommendations>summary::after{content:"";flex:none;width:.45rem;height:.45rem;margin-inline:.25rem;border-right:1.5px solid var(--ds-accent);border-bottom:1.5px solid var(--ds-accent);transform:rotate(45deg)}
+html body #site .t221-recommendations[open]>summary::after{transform:rotate(225deg)}

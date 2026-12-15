@@ -769,7 +769,19 @@ function updateCourseField(event){
  experiencePersist();rememberWorkspace();
 }
 document.addEventListener('input',updateCourseField);
-function studentRecommendations(){return `<details class="ux-reference t221-recommendations" id="student-recommendations"><summary>توصيات مهمة للطالب · ص14</summary><ul>${DATA.recommendations.map(text=>`<li>${esc(text)}</li>`).join('')}</ul><p>افهم الفكرة، طبّقها، ثم راجع الحل.</p>${link('/mock-exam/','اختبر جاهزيتك','button secondary')}</details>`;}
+function studentRecommendations(){
+ return `<details class="ux-reference t221-recommendations" id="student-recommendations">
+  <summary><span>توصيات مهمة للطالب</span><small>ص 14</small></summary>
+  <dl>
+   <div><dt>اختيار المكتبة</dt><dd><bdi dir="ltr">math</bdi> للحسابات، و<bdi dir="ltr">NumPy</bdi> للمصفوفات، و<bdi dir="ltr">SymPy</bdi> للمعادلات الرمزية، و<bdi dir="ltr">Matplotlib</bdi> للرسم.</dd></div>
+   <div><dt>استدعاء الدالة</dt><dd>استخدم الاسم الذي اخترته عند الاستيراد. مثلًا، إذا استوردت <bdi dir="ltr">NumPy</bdi> باسم <code dir="ltr">np</code>، فاكتب <code dir="ltr">np.array</code>.</dd></div>
+   <div><dt>ترتيب المعاملات</dt><dd>اكتب <code dir="ltr">[a, b, c]</code> بدءًا بمعامل <bdi dir="ltr">x²</bdi>، ثم معامل <bdi dir="ltr">x</bdi>، ثم الحدّ الثابت.</dd></div>
+   <div><dt>تدقيق الكود</dt><dd>راجع الأقواس والفهارس، وتحقّق من الأحرف الكبيرة والصغيرة في أسماء الدوال.</dd></div>
+   <div><dt>مراجعة الحل</dt><dd>حلّ السؤال بنفسك أولًا، ثم قارن إجابتك بالحلّ وافهم سبب أي اختلاف.</dd></div>
+  </dl>
+  <div class="t221-note-end"><p>افهم الفكرة، طبّقها، ثم راجع الحل.</p>${link('/mock-exam/','اختبر جاهزيتك','text-button')}</div>
+ </details>`;
+}
 document.addEventListener('click',event=>{const b=event.target.closest('[data-act^="course-"]');if(!b||b.disabled)return;const act=b.dataset.act;if(act==='course-part'){UI.values['past.part.'+b.dataset.group]=String(b.dataset.index);}else if(act==='course-check'){const q=findQuestion(b.dataset.qid);UI.checked[q.id]=true;record(q.id,UI.answers[q.id]||'',correct(q,UI.answers[q.id]));}else if(act==='course-retry'){delete UI.checked[b.dataset.qid];delete UI.answers[b.dataset.qid];}else if(act==='course-home-array')UI.values['home.array']=b.dataset.value;else if(act==='course-case')UI.values.case=b.dataset.value;else if(act==='course-index')UI.values['array.index']=b.dataset.value;else if(act==='course-plot')UI.values['plot.fn']=b.dataset.value;else UI.checked[act]=true;render(true);experiencePersist();});
 const courseRender=render;
 render=function(keep=false){courseRender(keep);const id=experienceLessonId(),l=lessons.find(l=>l.id===id),description=document.querySelector('.lesson-main .page-heading>p');if(l&&description)description.textContent=l.description;const start=$('#nav-start');if(start)start.href='#'+nextCourseRoute();if(path.startsWith('/results')){const copy=$('.performance-story>.section-heading .page-heading>p');const a=selectedAttempt();if(copy&&a)copy.textContent=(a.questionIds.length===22?'تدريب شامل من المذكرة · 40 درجة':'إعادة مركّزة · '+score(attemptQuestions(a),a.answers).total+' درجة')+' · '+new Date(a.at).toLocaleDateString('ar-BH',{timeZone:'Asia/Bahrain'});}const guidanceTarget=id==='plotting'?$('.lesson-tool'):path.startsWith('/results')?$('.performance-story'):path==='/'?$('.nb-final-copy'):null;if(guidanceTarget)guidanceTarget.insertAdjacentHTML('beforeend',studentRecommendations());if(path.startsWith('/mock-exam')&&P.draft)$$('[data-act="mock-index"]').forEach(b=>{const q=draftQuestions()[Number(b.dataset.index)];if(q)b.classList.toggle('answered',isAnswered(q,P.draft.answers[q.id]));});};
