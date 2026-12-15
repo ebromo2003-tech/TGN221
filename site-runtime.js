@@ -553,6 +553,13 @@ const openDigitalBooklet = (() => {
    feedback.dataset.state=tone;
    feedback.innerHTML=(tone==='error'?resultIcon(false):tone==='busy'?loadingCycle():'')+'<span>'+esc(text)+'</span>';
   }
+  // Reject typos before transferring the full booklet. The PDF also verifies its own password.
+  async function matchesAccessCode(code){
+   const salt=Uint8Array.from('9fe665c5c3d80505f185c18d3aeee006'.match(/../g),pair=>parseInt(pair,16));
+   const material=await crypto.subtle.importKey('raw',new TextEncoder().encode(code),'PBKDF2',false,['deriveBits']);
+   const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:600000},material,256);
+   return Array.from(new Uint8Array(bits),b=>b.toString(16).padStart(2,'0')).join('')==='3ccb1d8c7e535ff67dc0da30216a31685f102a59482cc86082073357bc8b2541';
+  }
   function open(){
    if(session){openBookletReader(session);return;}
     dialog('المذكرة الأصلية','أدخل رمز الوصول لفتح نسختك من مذكرة تقن 221.',
@@ -576,6 +583,10 @@ const openDigitalBooklet = (() => {
    panel.dataset.state='busy';submit.disabled=true;label.textContent='يرجى الانتظار';input.readOnly=true;input.removeAttribute('aria-invalid');
    message('busy','جارٍ التحقّق من الرمز…');
    try{
+    const matches=await matchesAccessCode(input.value);
+    if(!active())return;
+    if(!matches)throw new DOMException('Incorrect code','PasswordException');
+    message('busy','جارٍ تجهيز المذكرة للقراءة…');
     const api=await import('./assets/pdf-reader/pdf.min.mjs');
     if(!active())return;
     api.GlobalWorkerOptions.workerSrc=new URL('./assets/pdf-reader/pdf.worker.min.mjs',document.baseURI).href;
