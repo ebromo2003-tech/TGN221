@@ -1006,48 +1006,24 @@ function refineResultsComposition(){
 const renderBeforeVisualRefinement=render;
 render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonComposition();refineCatalogComposition();refinePracticeWelcome();refineExamComposition();refineResultsComposition();};
 
-/* A non-modal invitation. Its session cookie is shared with other tabs. */
+/* One quiet invitation per page load. Refreshing offers the invitation again. */
 (() => {
+ const initialized = Symbol.for('tgn221.community.invite.initialized');
+ if (window[initialized]) return;
+ window[initialized] = true;
+
  const inviteUrl = 'https://chat.whatsapp.com/J7XzjPqa9M46z1OTnnagK7';
- const cookie = 'tgn221_community_seen=1';
- const sessionKey = 'tgn221.community.session.v1';
  const lifetime = 24000;
- const delay = 6500;
+ const delay = 300;
  const quietPeriod = 1200;
  const motion = matchMedia('(prefers-reduced-motion: reduce)');
  const routes = new Set(['/', '/learn', '/results']);
-
- function hasCookie() {
-  return document.cookie.split(';').some(entry => entry.trim() === cookie);
- }
- function seen() {
-  try { if (hasCookie()) return true; } catch {}
-  try { return sessionStorage.getItem(sessionKey) === '1'; }
-  catch { return false; }
- }
- if (seen()) return;
-
- function claim() {
-  if (seen()) return false;
-  let saved = false;
-  try {
-   const scope = new URL('.', document.baseURI).pathname;
-   const secure = location.protocol === 'https:' ? '; Secure' : '';
-   document.cookie = cookie + '; Path=' + scope + '; SameSite=Lax' + secure;
-   saved = hasCookie();
-  } catch {}
-  try {
-   sessionStorage.setItem(sessionKey, '1');
-   saved = sessionStorage.getItem(sessionKey) === '1' || saved;
-  } catch {}
-  return saved;
- }
 
  const events = new AbortController();
  const observer = new MutationObserver(reconcile);
  let card, previousFocus, initialScroll;
  let readyAt = 0, lastActivity = 0, showTimer, expiryTimer, announcementTimer;
- let finished = false, claiming = false;
+ let finished = false;
 
  function isBlocked() {
   const currentRoute = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
@@ -1080,8 +1056,7 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
  }
 
  function show() {
-  if (finished || isBlocked()) return;
-  if (!claim()) { dismiss(true); return; }
+  if (finished || card || isBlocked()) return;
 
   previousFocus = document.activeElement;
   initialScroll = scrollY;
@@ -1126,19 +1101,11 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
   }, 200);
  }
 
- async function attempt() {
+ function attempt() {
   showTimer = null;
-  if (finished || claiming || isBlocked()) return;
+  if (finished || isBlocked()) return;
   if (Date.now() - lastActivity < quietPeriod) { reconcile(); return; }
-  claiming = true;
-  try {
-   if (navigator.locks) await navigator.locks.request(sessionKey, show);
-   else show();
-  } catch {
-   if (!card) show();
-  } finally {
-   claiming = false;
-  }
+  show();
  }
 
  function reconcile() {
@@ -1149,7 +1116,7 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
   }
   if (!document.documentElement.classList.contains('tgn-ready')) return;
   readyAt ||= Date.now();
-  if (showTimer || claiming || isBlocked()) return;
+  if (showTimer || isBlocked()) return;
   showTimer = setTimeout(attempt, Math.max(0, readyAt + delay - Date.now(), lastActivity + quietPeriod - Date.now()));
  }
 
