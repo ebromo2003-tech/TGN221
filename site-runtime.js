@@ -1006,6 +1006,184 @@ function refineResultsComposition(){
 const renderBeforeVisualRefinement=render;
 render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonComposition();refineCatalogComposition();refinePracticeWelcome();refineExamComposition();refineResultsComposition();};
 
+/* A non-modal invitation. Its session cookie is shared with other tabs. */
+(() => {
+ const inviteUrl = 'https://chat.whatsapp.com/J7XzjPqa9M46z1OTnnagK7';
+ const cookie = 'tgn221_community_seen=1';
+ const sessionKey = 'tgn221.community.session.v1';
+ const lifetime = 24000;
+ const delay = 6500;
+ const quietPeriod = 1200;
+ const motion = matchMedia('(prefers-reduced-motion: reduce)');
+ const routes = new Set(['/', '/learn', '/results']);
+
+ function hasCookie() {
+  return document.cookie.split(';').some(entry => entry.trim() === cookie);
+ }
+ function seen() {
+  try { if (hasCookie()) return true; } catch {}
+  try { return sessionStorage.getItem(sessionKey) === '1'; }
+  catch { return false; }
+ }
+ if (seen()) return;
+
+ function claim() {
+  if (seen()) return false;
+  let saved = false;
+  try {
+   const scope = new URL('.', document.baseURI).pathname;
+   const secure = location.protocol === 'https:' ? '; Secure' : '';
+   document.cookie = cookie + '; Path=' + scope + '; SameSite=Lax' + secure;
+   saved = hasCookie();
+  } catch {}
+  try {
+   sessionStorage.setItem(sessionKey, '1');
+   saved = sessionStorage.getItem(sessionKey) === '1' || saved;
+  } catch {}
+  return saved;
+ }
+
+ const events = new AbortController();
+ const observer = new MutationObserver(reconcile);
+ let card, previousFocus, initialScroll;
+ let readyAt = 0, lastActivity = 0, showTimer, expiryTimer, announcementTimer;
+ let finished = false, claiming = false;
+
+ function isBlocked() {
+  const currentRoute = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
+  const route = currentRoute.split('?')[0].replace(/\/+$/, '') || '/';
+  return document.hidden || innerHeight < 500 || !routes.has(route) ||
+   !!document.querySelector('dialog[open],#menu-toggle[aria-expanded=true],#toast:not([hidden]),#site.active-assessment') ||
+   !!document.activeElement?.closest('input,textarea,select,[contenteditable]:not([contenteditable=false])');
+ }
+
+ function dismiss(immediate = false) {
+  if (finished) return;
+  finished = true;
+  clearTimeout(showTimer);
+  clearTimeout(expiryTimer);
+  clearTimeout(announcementTimer);
+  observer.disconnect();
+  events.abort();
+  if (!card) return;
+
+  const hadFocus = card.contains(document.activeElement);
+  card.inert = true;
+  card.dataset.leaving = 'true';
+  if (hadFocus && !immediate) {
+   const target = previousFocus?.isConnected && previousFocus !== document.body
+    ? previousFocus : document.querySelector('#navigation .ed-brand');
+   target?.focus({preventScroll:true});
+  }
+  if (immediate || motion.matches) card.remove();
+  else setTimeout(() => card.remove(), 170);
+ }
+
+ function show() {
+  if (finished || isBlocked()) return;
+  if (!claim()) { dismiss(true); return; }
+
+  previousFocus = document.activeElement;
+  initialScroll = scrollY;
+  card = document.createElement('aside');
+  card.id = 'tgn-community-invite';
+  card.dir = 'rtl';
+  card.setAttribute('aria-labelledby', 'ci-title');
+  card.innerHTML = `
+   <a class="ci-join" href="${inviteUrl}" target="_blank" rel="noopener noreferrer">
+    <span class="ci-brand" aria-hidden="true"></span>
+    <span class="ci-copy"><span id="ci-title">مجتمع تقن</span>
+     <span class="ci-link-label">انضم عبر واتساب<span class="ci-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></span>
+    </span><span class="ci-sr">، يفتح في تبويب جديد</span>
+   </a>
+   <button class="ci-close" type="button" aria-label="إغلاق دعوة المجتمع">
+    <svg class="ci-timer" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
+     <circle class="ci-ring-track" cx="20" cy="20" r="15"/>
+     <circle class="ci-ring" cx="20" cy="20" r="15" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/>
+     <path class="ci-cross" d="m16 16 8 8m-8 0 8-8"/>
+    </svg>
+   </button>
+   <span class="ci-sr ci-announcement" role="status" aria-live="polite"></span>`;
+  const brand = JSON.parse(document.getElementById('brand-assets')?.textContent || '{}');
+  const logo = new Image(28, 28);
+  logo.src = brand.whatsapp;
+  logo.alt = '';
+  card.querySelector('.ci-brand').append(logo);
+  card.querySelector('.ci-close').addEventListener('click', () => dismiss());
+  card.querySelector('.ci-join').addEventListener('click', () => setTimeout(dismiss, 0));
+  card.addEventListener('focusin', event => {
+   if (event.relatedTarget && !card.contains(event.relatedTarget)) previousFocus = event.relatedTarget;
+  });
+  document.body.append(card);
+
+  if (!motion.matches) {
+   card.querySelector('.ci-ring').animate([{strokeDashoffset:'0'},{strokeDashoffset:'100'}],
+    {duration:lifetime,easing:'linear',fill:'forwards'});
+  }
+  expiryTimer = setTimeout(dismiss, lifetime);
+  announcementTimer = setTimeout(() => {
+   card.querySelector('.ci-announcement').textContent = 'يمكنك الانضمام إلى مجتمع تقن على واتساب.';
+  }, 200);
+ }
+
+ async function attempt() {
+  showTimer = null;
+  if (finished || claiming || isBlocked()) return;
+  if (Date.now() - lastActivity < quietPeriod) { reconcile(); return; }
+  claiming = true;
+  try {
+   if (navigator.locks) await navigator.locks.request(sessionKey, show);
+   else show();
+  } catch {
+   if (!card) show();
+  } finally {
+   claiming = false;
+  }
+ }
+
+ function reconcile() {
+  if (finished) return;
+  if (card) {
+   if (isBlocked()) dismiss(true);
+   return;
+  }
+  if (!document.documentElement.classList.contains('tgn-ready')) return;
+  readyAt ||= Date.now();
+  if (showTimer || claiming || isBlocked()) return;
+  showTimer = setTimeout(attempt, Math.max(0, readyAt + delay - Date.now(), lastActivity + quietPeriod - Date.now()));
+ }
+
+ const options = {signal:events.signal};
+ const passive = {...options,passive:true,capture:true};
+ for (const type of ['pointerdown','wheel','touchstart']) {
+  document.addEventListener(type, event => {
+   if (card?.contains(event.target)) return;
+   lastActivity = Date.now();
+   reconcile();
+  }, passive);
+ }
+ document.addEventListener('keydown', event => {
+  if (card?.contains(event.target) && event.key === 'Escape') {
+   event.preventDefault();
+   dismiss();
+  } else {
+   lastActivity = Date.now();
+   reconcile();
+  }
+ }, options);
+ for (const type of ['focusin','visibilitychange']) document.addEventListener(type, reconcile, options);
+ for (const type of ['resize','pageshow']) addEventListener(type, reconcile, options);
+ addEventListener('hashchange', () => { if (card) dismiss(true); else reconcile(); }, options);
+ addEventListener('scroll', () => {
+  if (card && Math.abs(scrollY - initialScroll) > 72) dismiss();
+  else { lastActivity = Date.now(); reconcile(); }
+ }, {...options,passive:true});
+ addEventListener('pagehide', () => { if (card) dismiss(true); }, options);
+ observer.observe(document.body, {subtree:true,childList:true,attributes:true,attributeFilter:['open','hidden','aria-expanded']});
+ observer.observe(document.documentElement, {attributes:true,attributeFilter:['class']});
+ reconcile();
+})();
+
 // 13. INITIALIZATION
 document.documentElement.style.setProperty('--hero-image',`url("${ASSETS['/brand/hero-cinematic.webp']||''}")`);
 $$('[data-asset]').forEach(img=>img.src=ASSETS[img.dataset.asset]||'');

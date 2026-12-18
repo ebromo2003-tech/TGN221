@@ -477,3 +477,47 @@ html body #site .t221-recommendations .t221-note-end a{min-height:44px;display:i
 }
 html body #site .t221-recommendations>summary::after{content:"";flex:none;width:.45rem;height:.45rem;margin-inline:.25rem;border-right:1.5px solid var(--ds-accent);border-bottom:1.5px solid var(--ds-accent);transform:rotate(45deg)}
 html body #site .t221-recommendations[open]>summary::after{transform:rotate(225deg)}
+
+/* A compact invitation rail; no backdrop, focus capture, or layout changes. */
+html body #tgn-community-invite {
+  position: fixed; z-index: 82; inset: auto auto max(22px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));
+  display: grid; grid-template-columns: minmax(0,1fr) 44px; align-items: center; gap: 12px;
+  box-sizing: border-box; inline-size: 316px; max-inline-size: calc(100vw - 32px); padding: 11px 13px 11px 10px;
+  border: 1px solid color-mix(in srgb,var(--ds-success) 24%,var(--ds-surface)); border-radius: 22px; background: color-mix(in srgb,var(--action-cream) 25%,var(--ds-surface)); color: var(--ds-ink);
+  font-family: var(--product-ui-font); text-align: start; line-height: 1.6;
+  box-shadow: 0 5px 22px color-mix(in srgb,var(--ds-ink) 9%,transparent),0 1px 3px color-mix(in srgb,var(--ds-ink) 4%,transparent);
+  animation: ci-enter 200ms var(--ease-emphasized,cubic-bezier(.22,1,.36,1)) both;
+  transition: opacity 160ms ease,transform 160ms ease;
+}
+html body #tgn-community-invite[data-leaving=true] { opacity: 0; transform: translateY(6px); pointer-events: none; animation: none; }
+html body #tgn-community-invite .ci-join { display: flex; align-items: center; gap: 11px; min-block-size: 48px; min-inline-size: 0; margin: -3px; padding: 3px; box-sizing: border-box; border: 1px solid transparent; border-radius: 15px; background: transparent; color: var(--ds-success); font: 600 14px/1.6 var(--product-ui-font); text-decoration: none; touch-action: manipulation; transition: background 160ms,border-color 160ms; }
+html body #tgn-community-invite .ci-brand { display: grid; place-items: center; flex: 0 0 40px; inline-size: 40px; block-size: 40px; background: color-mix(in srgb,var(--ds-success) 9%,var(--ds-surface)); border: 1px solid color-mix(in srgb,var(--ds-success) 16%,var(--ds-surface)); border-radius: 14px; }
+html body #tgn-community-invite .ci-brand :is(img,svg) { display: block; inline-size: 28px; block-size: 28px; object-fit: contain; }
+html body #tgn-community-invite .ci-copy { display: flex; flex-direction: column; align-items: start; gap: 1px; min-inline-size: 0; }
+html body #tgn-community-invite #ci-title { color: var(--ds-ink); font: 700 16px/1.6 var(--product-ui-font); }
+html body #tgn-community-invite .ci-link-label { display: inline-flex; align-items: center; gap: 8px; color: var(--ds-success); font: 500 13px/1.7 var(--product-ui-font); white-space: nowrap; }
+html body #tgn-community-invite .ci-arrow { display: grid; place-items: center; flex: 0 0 18px; inline-size: 18px; block-size: 18px; }
+html body #tgn-community-invite .ci-arrow svg { inline-size: 16px; block-size: 16px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; transition: transform 160ms; }
+html body #tgn-community-invite .ci-close { display: grid; place-items: center; min-inline-size: 44px; inline-size: 44px; min-block-size: 44px; block-size: 44px; padding: 0; margin: 0; border: 0; border-radius: 50%; background: transparent; color: var(--ds-muted); cursor: pointer; touch-action: manipulation; transition: background 160ms,color 160ms; }
+html body #tgn-community-invite .ci-timer { display: block; inline-size: 40px; block-size: 40px; overflow: visible; }
+html body #tgn-community-invite .ci-timer circle { fill: none; stroke-width: 2.1; }
+html body #tgn-community-invite .ci-ring-track { stroke: color-mix(in srgb,var(--ds-success) 16%,var(--ds-surface)); }
+html body #tgn-community-invite .ci-ring { stroke: color-mix(in srgb,var(--ds-success) 65%, var(--ds-accent)); stroke-linecap: round; transform: rotate(-90deg); transform-origin: 20px 20px; }
+html body #tgn-community-invite .ci-cross { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; }
+html body #tgn-community-invite :is(.ci-close,.ci-join):focus-visible { outline: 3px solid var(--ds-focus); outline-offset: 3px; }
+html body #tgn-community-invite .ci-join:active { background: color-mix(in srgb,var(--ds-success) 13%,var(--ds-surface)); border-color: color-mix(in srgb,var(--ds-success) 27%,var(--ds-surface)); }
+html body #tgn-community-invite .ci-close:active { background: color-mix(in srgb,var(--ds-success) 12%,var(--ds-surface)); color: var(--ds-success); }
+html body #tgn-community-invite .ci-sr { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media(hover:hover) and (pointer:fine) {
+  html body #tgn-community-invite .ci-join:hover { background: color-mix(in srgb,var(--ds-success) 7%,var(--ds-surface)); border-color: color-mix(in srgb,var(--ds-success) 17%,var(--ds-surface)); }
+  html body #tgn-community-invite .ci-join:hover .ci-arrow svg { transform: translate(1px,-1px); }
+  html body #tgn-community-invite .ci-close:hover { background: color-mix(in srgb,var(--ds-success) 10%,var(--ds-surface)); color: var(--ds-success); }
+}
+@media(max-width:480px) {
+  html body #tgn-community-invite { inset: auto auto max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left)); max-inline-size: calc(100vw - 24px); padding: 9px 12px 9px 8px; gap: 10px; border-radius: 20px; }
+  html body #tgn-community-invite #ci-title { font-size: 15px; }
+}
+@keyframes ci-enter { from { opacity: 0; transform: translateY(7px); } to { opacity: 1; transform: none; } }
+@media(prefers-reduced-motion:reduce) {
+  html body #tgn-community-invite,html body #tgn-community-invite * { animation: none !important; transition: none !important; }
+}
