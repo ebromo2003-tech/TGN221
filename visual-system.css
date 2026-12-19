@@ -560,3 +560,145 @@ html body #site .lg-part-actions .lg-next-part{margin-inline-start:auto;min-heig
  html body #site .lg-trace-controls .lg-line-nav button{min-inline-size:0}
  html body #site .lg-trace-controls .lg-trace-actions{border-block-start:1px solid var(--ds-border);inline-size:100%;padding-block-start:4px}
 }
+
+/* Each activity keeps its controls and their result together. */
+html body #site .lg-laboratory {
+ padding:0;
+ border:0;
+ background:transparent;
+}
+html body #site .lg-laboratory :is(.lg-practice-stack,.t221-match) {
+ display:grid;
+ gap:16px;
+}
+html body #site .lg-practice-card {
+ min-inline-size:0;
+ padding:clamp(14px,3vw,24px);
+ border:1px solid var(--ds-border);
+ border-radius:var(--vf-radius);
+ background:var(--ds-surface);
+}
+html body #site .lg-practice-card>h3{margin:0 0 12px;color:var(--ds-ink)}
+html body #site .lg-practice-card>p{margin:0 0 12px;max-inline-size:60ch;color:var(--ds-body)}
+html body #site .lg-practice-card :is(code,.studio-active){font-family:var(--product-code-font)}
+html body #site .lg-practice-card .chips{gap:6px;margin:0}
+html body #site .lg-practice-card :is(.chip,select,.button){min-block-size:44px}
+html body #site .lg-practice-card .chip[aria-pressed=true]{
+ border-color:var(--ds-accent);
+ background:var(--ds-selected);
+ color:var(--ds-ink);
+ font-weight:700;
+}
+html body #site .lg-practice-card .studio-flow{gap:8px;padding:12px 0}
+html body #site .lg-practice-card :is(.studio-flow,.lg-case-output)>div {
+ min-inline-size:0;
+ display:grid;
+ align-content:start;
+ gap:5px;
+ padding:10px 12px;
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+ background:var(--ds-page);
+}
+html body #site .lg-practice-card :is(.studio-flow,.lg-case-output,.lg-practice-result) small{font-size:.8125rem;color:var(--ds-muted)}
+html body #site .lg-practice-card :is(.studio-flow,.lg-case-output,.lg-practice-result) code{
+ inline-size:fit-content;
+ max-inline-size:100%;
+ overflow-wrap:anywhere;
+ font-size:.9375rem;
+ color:var(--ds-ink);
+}
+html body #site .lg-practice-card p.lg-practice-note{margin:0;font-size:.9375rem;color:var(--ds-body)}
+html body #site .lg-practice-fields{
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
+ margin-block:0 14px;
+}
+html body #site .lg-practice-fields .field-label{
+ display:grid;
+ align-content:start;
+ gap:6px;
+ margin:0;
+ padding:10px 12px;
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+}
+html body #site .lg-practice-card :is(.field-label,.t221-coefficients) select{margin:0;min-inline-size:0;max-inline-size:100%}
+html body #site .lg-practice-fields select{inline-size:100%}
+html body #site .lg-field-result{font-size:.8125rem}
+html body #site .lg-field-result.is-correct{color:var(--ds-success)}
+html body #site .lg-field-result.needs-review{color:var(--ds-error)}
+html body #site .lg-practice-card .lg-practice-code {
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:4px;
+ margin-block:0 14px;
+ overflow-wrap:anywhere;
+}
+html body #site .lg-practice-code select{inline-size:auto;min-inline-size:4.75rem;max-inline-size:100%;flex:0 1 auto}
+html body #site .lg-practice-equation{inline-size:fit-content;max-inline-size:100%;margin:0 0 12px;padding:8px 14px;background:var(--ds-page);border-radius:var(--ds-radius)}
+html body #site .lg-practice-card .lg-case-output {
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ margin:12px 0 0;
+ padding:0;
+ background:transparent;
+ border:0;
+}
+html body #site .lg-practice-card .lg-practice-result{
+ display:grid;
+ align-content:start;
+ gap:4px;
+ margin:12px 0 0;
+ padding:12px;
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+ background:var(--ds-selected);
+ color:var(--ds-ink);
+ overflow-wrap:anywhere;
+}
+html body #site .lg-practice-result.is-index-error{
+ border-color:var(--ds-error);
+ background:var(--ds-page);
+ color:var(--ds-error);
+}
+html body #site .lg-practice-result p{margin:0;font-size:.9375rem}
+html body #site .lg-practice-card .lg-array-cells{
+ display:grid;
+ grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:8px;
+ max-inline-size:26rem;
+}
+html body #site .lg-array-cells button{
+ display:grid;
+ justify-items:center;
+ gap:1px;
+ min-inline-size:0;
+}
+html body #site .lg-practice-card .lg-index-select{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:center;
+ gap:8px;
+ margin:12px 0 0;
+}
+html body #site .lg-practice-card .lg-index-select select{inline-size:auto;min-inline-size:5rem}
+html body #site .lg-practice-card .studio-array{margin-block:8px 0}
+html body #site .lg-practice-card .t221-coefficients{margin-block:12px}
+html body #site .lg-plot-workspace{
+ display:grid;
+ grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);
+ align-items:start;
+ gap:12px 20px;
+}
+html body #site .lg-plot-workspace .t221-graph{margin:0;max-inline-size:none}
+html body #site .lg-plot-workspace :is(.lg-plot-tools,.lg-distance-tools){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+html body #site .lg-plot-workspace .chip{min-inline-size:0;overflow-wrap:anywhere}
+html body #site .lg-plot-workspace .t221-graph figcaption{font-family:var(--product-ui-font)}
+html body #site .lg-practice-card .ux-subtle{margin:12px 0 0;font-size:.875rem}
+@media(max-width:700px){
+ html body #site .lg-practice-fields,html body #site .lg-plot-workspace,html body #site .lg-practice-card .lg-case-output{grid-template-columns:minmax(0,1fr)}
+}
