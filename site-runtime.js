@@ -943,9 +943,90 @@ function learningNavigator(id){
    <span class="lg-step-number" aria-hidden="true">${i+1}</span><span class="studio-stage-full">${label}</span><span class="studio-stage-short" aria-hidden="true">${shortLabels[i]}</span>
   </button>`).join('')}</nav>`;
 }
-function miniHint(q){const open=!!UI.checked['hint.'+q.id];return `${learningButton(open?'إخفاء التلميح':'أحتاج تلميحًا','hint',`data-qid="${q.id}" aria-expanded="${open}" aria-controls="hint-${q.id}"`,'text-button')}<p class="lg-hint" id="hint-${q.id}" ${!open?'hidden':''}>${esc(q.hint||GUIDES[q.topic]?.hint||'ارجع إلى المطلوب وحدّد وظيفة كل جزء من الكود.')}</p>`;}
+const lessonProofs={
+ libraries:[['الاستيراد','from math import sqrt'],['الاستدعاء','sqrt(9)'],['الناتج','3.0']],
+ sympy:[['الحالة الموجبة','a + 6 = 3 → a = −3'],['الحالة السالبة','a + 6 = −3 → a = −9'],['مجموعة الحلول','[-9, -3]']],
+ arrays:[['الفهرس صفر','1 × 2 = 2'],['الفهرس 1','2 × 5 = 10'],['الناتج','[2, 10]']],
+ roots:[['معامل x²','1'],['معامل x','−3'],['الحد الثابت','2']],
+ distance:[['الفرق الأفقي','Δx = 5 − 2 = 3'],['الفرق الرأسي','Δy = 6 − 4 = 2'],['طول الوتر','√(3² + 2²) = √13']],
+ plotting:[['أداة الرسم','pyplot → plt'],['إضافة العنوان','plt.title("My Plot")'],['عنوان الرسم','My Plot']]
+};
+function answerProof(id){
+ return `<dl class="lg-answer-proof">${lessonProofs[id].map(([label,value])=>`
+  <div><dt>${learningText(label)}</dt><dd><code dir="ltr">${esc(value)}</code></dd></div>`).join('')}</dl>`;
+}
+function miniHint(q){
+ const open=!!UI.checked['hint.'+q.id];
+ return `${learningButton(open?'إخفاء التلميح':'أحتاج تلميحًا','hint',`data-qid="${q.id}" aria-expanded="${open}" aria-controls="hint-${q.id}"`,'text-button')}
+  <p class="lg-hint" id="hint-${q.id}" ${!open?'hidden':''}>${learningText(q.hint||GUIDES[q.topic]?.hint||'ارجع إلى المطلوب وحدّد وظيفة كل جزء من الكود.')}</p>`;
+}
 const questionBeforeGuided=question;
-question=function(q){const mini=guideQuestions.some(x=>x.id===q.id),final=Object.values(lessonChecks).some(x=>x.id===q.id);if(!mini&&!final)return questionBeforeGuided(q);const host=document.createElement('div');host.innerHTML=questionBeforeGuided(q);const panel=host.firstElementChild;panel.classList.add('lg-checkpoint');panel.querySelector('h3').innerHTML=learningText(q.prompt);panel.querySelectorAll('.answer-option>bdi').forEach(el=>{el.dir='auto';el.innerHTML=learningText(el.textContent);});panel.insertAdjacentHTML('afterbegin',`<span class="lg-kicker">${mini?'وقفة فهم · تدريب داعم':'سؤال إتقان الوحدة · تدريب داعم'}</span>`);const actions=panel.querySelector('.actions');if(!UI.checked[q.id]){const hint=document.createElement('div');hint.className='lg-hint-control';hint.innerHTML=miniHint(q);actions.before(hint);}else if(!correct(q,UI.answers[q.id])){const text=q.reasons?.[UI.answers[q.id]]||GUIDES[q.topic]?.feedback?.[UI.answers[q.id]];if(text){const note=document.createElement('p');note.className='lg-why-choice';note.innerHTML='لماذا يحتاج اختيارك إلى مراجعة؟ '+learningText(text);panel.querySelector('.feedback')?.after(note);}panel.insertAdjacentHTML('beforeend',miniHint(q)+learningButton('ارجع إلى شرح المثال','stage','data-stage="1"','text-button'));}return host.innerHTML;};
+question=function(q){
+ const mini=guideQuestions.some(item=>item.id===q.id);
+ const final=lessonChecks[q.topic]?.id===q.id;
+ if(!mini&&!final)return questionBeforeGuided(q);
+ const host=document.createElement('div');
+ host.innerHTML=questionBeforeGuided(q);
+ const panel=host.firstElementChild,actions=panel.querySelector('.actions');
+ const selected=UI.answers[q.id],checked=!!UI.checked[q.id],ok=checked&&correct(q,selected);
+ panel.classList.add('lg-checkpoint');
+ panel.dataset.answerState=checked?(ok?'correct':'incorrect'):'pending';
+ panel.querySelector('h3').innerHTML=learningText(q.prompt);
+ panel.insertAdjacentHTML('afterbegin',`<span class="lg-kicker">${mini?'وقفة فهم':'سؤال إتقان الوحدة'}</span>`);
+ for(const choice of panel.querySelectorAll('.answer-option')){
+  const text=choice.querySelector('bdi');
+  text.dir='auto';text.innerHTML=learningText(text.textContent);
+  if(!checked)continue;
+  const chosen=choice.dataset.option===selected;
+  if(!chosen){
+   choice.classList.remove('correct','nb-choice-correct','nb-choice-incorrect');
+   choice.querySelector('.nb-answer-state')?.remove();
+  }else{
+   const marker=choice.querySelector('.nb-answer-state');
+   if(marker)marker.textContent=ok?'✓ اختيار صحيح':'✕ اختيار يحتاج مراجعة';
+  }
+ }
+ if(!checked){
+  actions.insertAdjacentHTML('afterend',`<div class="lg-hint-control">${miniHint(q)}</div>`);
+  return host.innerHTML;
+ }
+
+ const reason=q.reasons?.[selected]||GUIDES[q.topic]?.feedback?.[selected]||'راجع المعطيات ثم جرّب خيارًا آخر.';
+ const explanation=ok?q.explanation:reason;
+ const heading=ok?'إجابة صحيحة':'إجابة غير صحيحة';
+ const retry=actions.querySelector('[data-act="retry-question"]');
+ retry.textContent=ok?'أعد السؤال':'حاول مرة أخرى';
+ const detail=ok
+  ? final?answerProof(q.topic):''
+  : `<details class="ux-reference lg-worked-answer" id="worked-answer-${q.id}">
+    <summary>اعرض الإجابة وسببها</summary>
+    <div class="lg-answer-reference"><span>الإجابة الصحيحة</span><strong>${learningText(q.answer)}</strong></div>
+    <p>${learningText(q.explanation)}</p>${final?answerProof(q.topic):''}
+   </details>`;
+ panel.querySelector('.feedback')?.remove();
+ actions.insertAdjacentHTML('beforebegin',`
+  <section class="lg-answer-review">
+   <div class="feedback ${ok?'success':'error'}" id="nb-feedback-${q.id}" tabindex="-1" role="status" aria-live="polite" aria-atomic="true">
+    <span class="nb-feedback-symbol" aria-hidden="true">${ok?'✓':'✕'}</span>
+    <div><strong>${heading}</strong><p class="${ok?'lg-answer-reason':'lg-why-choice'}">${learningText(explanation)}</p></div>
+   </div>
+   ${ok?detail:''}
+  </section>`);
+ if(!ok)actions.insertAdjacentHTML('afterend',`<div class="lg-feedback-help">${miniHint(q)}${learningButton('راجع المثال','stage','data-stage="1"','text-button')}</div>${detail}`);
+ return host.innerHTML;
+};
+const announceLearningAward=journeyCelebrate;
+journeyCelebrate=function(){
+ const feedback=$('.lg-checkpoint .feedback.success');
+ const questionId=feedback?.closest('.lg-checkpoint').dataset.question;
+ const firstCorrect=newLearningAwards.length===1&&newLearningAwards[0]==='first-correct';
+ if(!feedback||!firstCorrect||P.practice.at(-1)?.questionId!==questionId)return announceLearningAward();
+ if(lastAwardAnnouncement!=='first-correct'){
+  lastAwardAnnouncement='first-correct';
+  feedback.querySelector('div').insertAdjacentHTML('beforeend','<small class="lg-first-correct">سُجّل إنجازك الأول في المراجعة.</small>');
+ }
+ return '';
+};
 const lessonEssentials = {
  libraries: {
   lead: 'المكتبة مجموعة أدوات جاهزة. طريقة الاستيراد تحدّد الاسم الذي تكتب به الدالة.',
@@ -1125,9 +1206,7 @@ function guidePractice(id){
   <div class="lg-laboratory">${lessonInteraction(id)}</div>
   ${question(g.checks[2])}
   <details class="ux-reference lg-mistakes"><summary>أخطاء شائعة وتصحيحها</summary>
-   ${g.mistakes.map(m=>`<div class="lg-mistake"><pre dir="ltr"><code>${esc(m.bad)}</code></pre>
-    <p>${learningText(m.why)}</p><strong>الصيغة الصحيحة</strong><pre dir="ltr"><code>${esc(m.fix)}</code></pre>
-   </div>`).join('')}
+   ${g.mistakes.map(mistakeComparison).join('')}
   </details>
  </section>`;
 }
@@ -1138,7 +1217,49 @@ function guideFinalCheck(id){
    <p>${done?'أعد السؤال لتراجع الفكرة وسبب الإجابة.':'اختر إجابتك ثم تحقّق منها. بعد الإجابة الصحيحة يمكنك تثبيت الإكمال من الخلاصة.'}</p>
   </header>${question(q)}</section>`;
 }
-function guideSummary(id){const l=lessons.find(l=>l.id===id),g=GUIDES[id],q=DATA.pastQuestions.find(q=>q.id===g.exam.id),part=DATA.pastQuestions.filter(x=>x.group===q.group).findIndex(x=>x.id===q.id);return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">خلاصة ${esc(l.title)}</h2></header><ul class="lg-summary-list">${g.summary.map(text=>`<li>${learningText(text)}</li>`).join('')}</ul><details class="ux-reference"><summary>خطأ شائع وطريقة تصحيحه</summary><p>${learningText(g.mistakes[0].why)}</p><pre dir="ltr">${esc(g.mistakes[0].fix)}</pre><p>${learningText(l.takeaway)}</p></details><section class="lg-exam-bridge"><span class="eyebrow">من الفكرة إلى ورقة الأسئلة</span><h3>كيف أفكّر في سؤال الامتحان؟</h3><p>${learningText(q.prompt)}</p><ol>${g.exam.strategy.map(text=>`<li>${learningText(text)}</li>`).join('')}</ol><a class="button secondary" href="#/exam/?q=${q.group}&part=${part+1}">طبّق على السؤال الأصلي</a></section><a class="text-button" href="#/mock-exam/">الاختبار التجريبي</a>${id==='plotting'?studentRecommendations():''}<details class="reference-page" id="lesson-reference"><summary><span>صفحة ${l.page} من المذكرة</span><small>تتضمّن الشرح والحلول</small></summary><div>${image('/references/pages/'+id+'.webp','المرجع البصري لوحدة '+l.title)}</div></details></section>`;}
+const recapTopics={
+ libraries:['اختيار الأداة','الاستيراد والاستدعاء','الاسم المختصر','نوع المكتبة'],
+ sympy:['خطوات الحل','حالتا القيمة المطلقة','التحقّق من الحل','الاسم المختصر'],
+ arrays:['الفهرسة','إنشاء المصفوفة','ضرب العناصر','القائمة والمصفوفة'],
+ roots:['ترتيب المعاملات','معامل الحد المفقود','قراءة الجذور','نوع الجذور'],
+ distance:['ترتيب الإحداثيات','حساب الفرقين','طول الوتر','دالة المسافة'],
+ plotting:['قيم المحور الأفقي','قيم المحور الرأسي','أوامر الرسم','مجال الدالة']
+};
+function mistakeComparison(mistake){
+ return `<div class="lg-mistake">
+  <dl class="lg-mistake-pair">
+   <div><dt>موضع الخطأ</dt><dd><pre dir="ltr"><code>${esc(mistake.bad)}</code></pre></dd></div>
+   <div><dt>التصحيح</dt><dd><pre dir="ltr"><code>${esc(mistake.fix)}</code></pre></dd></div>
+  </dl>
+  <p>${learningText(mistake.why)}</p>
+ </div>`;
+}
+function guideSummary(id){
+ const lesson=lessons.find(item=>item.id===id);
+ const guide=GUIDES[id];
+ const q=DATA.pastQuestions.find(item=>item.id===guide.exam.id);
+ const part=DATA.pastQuestions.filter(item=>item.group===q.group).findIndex(item=>item.id===q.id);
+ return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title">
+  <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">خلاصة ${esc(lesson.title)}</h2></header>
+  <dl class="lg-summary-list lg-recap-grid">
+   ${guide.summary.map((text,index)=>`<div><dt>${recapTopics[id][index]}</dt><dd>${learningText(text)}</dd></div>`).join('')}
+  </dl>
+  <details class="ux-reference"><summary>خطأ شائع وطريقة تصحيحه</summary>
+   ${mistakeComparison(guide.mistakes[0])}<p>${learningText(lesson.takeaway)}</p>
+  </details>
+  <section class="lg-exam-bridge">
+   <h3>كيف أفكّر في سؤال الامتحان؟</h3><p>${learningText(q.prompt)}</p>
+   <ol>${guide.exam.strategy.map(text=>`<li>${learningText(text)}</li>`).join('')}</ol>
+   <a class="button secondary" href="#/exam/?q=${q.group}&part=${part+1}">طبّق على السؤال الأصلي</a>
+  </section>
+  <a class="text-button" href="#/mock-exam/">الاختبار التجريبي</a>
+  ${id==='plotting'?studentRecommendations():''}
+  <details class="reference-page" id="lesson-reference">
+   <summary><span>صفحة ${lesson.page} من المذكرة</span><small>تتضمّن الشرح والحلول</small></summary>
+   <div>${image('/references/pages/'+id+'.webp','المرجع البصري لوحدة '+lesson.title)}</div>
+  </details>
+ </section>`;
+}
 function learningPartActions(stage,passed){
  const nextLabels=['تتبّع المثال','جرّب بنفسك','اختبر فهمك',passed?'انتقل إلى الخلاصة وثبّت الإكمال':'راجع الخلاصة'];
  return `<nav class="lg-part-actions" aria-label="التنقل داخل الدرس">
@@ -1208,6 +1329,22 @@ document.addEventListener('click',event=>{const b=event.target.closest?.('[data-
  document.querySelector('[data-key="'+b.dataset.key+'"][aria-pressed="true"]')?.focus({preventScroll:true});return;
  }if(action==='stage'){changeLearningStage(Number(b.dataset.stage));return;}if(action==='hint'){const key='hint.'+b.dataset.qid;UI.checked[key]=!UI.checked[key];}else if(action==='trace'){const n=Number(b.dataset.index);if(!Number.isInteger(n)||n<0||n>=GUIDES[id].trace.length)return;UI.values['guide.trace.'+id]=String(n);}else if(action==='distance')UI.values['distance.triangle']=b.dataset.value;
  render(true);experiencePersist();if(action==='trace'){const move=b.dataset.move,control=move&&document.querySelector('.lg-trace-actions [data-move="'+move+'"]:not(:disabled)');(control||document.querySelector('.lg-line-nav [aria-pressed="true"]'))?.focus({preventScroll:true});}else if(action==='distance')document.querySelector('[data-learn-action="distance"][aria-pressed="true"]')?.focus({preventScroll:true});else if(action==='hint')document.querySelector('[data-learn-action="hint"][data-qid="'+CSS.escape(b.dataset.qid)+'"]')?.focus({preventScroll:true});
+});
+// Move focus to newly rendered feedback or back to the available choices.
+document.addEventListener('click',event=>{
+ const action=event.target.closest?.('[data-act="check-question"],[data-act="retry-question"]');
+ if(!action||!action.closest('.lg-checkpoint')||action.disabled)return;
+ const currentPath=path;
+ const target=action.dataset.act==='check-question'?'.feedback':'.answer-option:not(:disabled)';
+ requestAnimationFrame(()=>{
+  if(path!==currentPath)return;
+  const panel=document.querySelector('.lg-checkpoint[data-question="'+CSS.escape(action.dataset.qid)+'"]');
+  const element=panel?.querySelector(target);
+  if(!element)return;
+  const bounds=element.getBoundingClientRect();
+  if(bounds.top<90||bounds.bottom>innerHeight-140)element.scrollIntoView({block:'center',behavior:'instant'});
+  element.focus({preventScroll:true});
+ });
 });
 // A changed answer invalidates earlier feedback for the existing builders.
 document.addEventListener('input',event=>{const key=event.target.dataset?.bind;if(!key)return;for(const [prefix,check]of [['match.','course-match'],['import.','course-import'],['eq.','course-eq'],['coef.','course-coefficients']])if(key.startsWith(prefix))delete UI.checked[check];},true);

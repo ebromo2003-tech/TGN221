@@ -702,3 +702,97 @@ html body #site .lg-practice-card .ux-subtle{margin:12px 0 0;font-size:.875rem}
 @media(max-width:700px){
  html body #site .lg-practice-fields,html body #site .lg-plot-workspace,html body #site .lg-practice-card .lg-case-output{grid-template-columns:minmax(0,1fr)}
 }
+
+/* Bring feedback, worked steps and revision cues into the same visual hierarchy. */
+html body #site .lg-checkpoint .lg-answer-review .feedback{
+ display:flex;
+ align-items:flex-start;
+ gap:10px;
+ margin:16px 0 0;
+ padding:12px 14px;
+ border:1px solid var(--ds-border);
+ border-inline-start-width:3px;
+ border-radius:var(--ds-radius);
+ background:var(--ds-page);
+ color:var(--ds-ink);
+ scroll-margin-block:88px 16px;
+}
+html body #site .lg-feedback-help :is(button,p){margin:0}
+html body #site .lg-checkpoint .lg-answer-review .feedback.success{
+ border-inline-start-color:var(--ds-success);
+ background:color-mix(in srgb,var(--ds-success) 7%,var(--ds-surface));
+}
+html body #site .lg-checkpoint .lg-answer-review .feedback.error{
+ border-inline-start-color:var(--ds-error);
+ background:color-mix(in srgb,var(--ds-error) 6%,var(--ds-surface));
+}
+html body #site .lg-checkpoint .lg-answer-review .feedback.success strong{color:var(--ds-success)}
+html body #site .lg-checkpoint .lg-first-correct{display:block;margin-block-start:4px;color:var(--ds-success);font-size:.8125rem}
+html body #site .lg-checkpoint .lg-answer-review .feedback.error strong{color:var(--ds-error)}
+html body #site .lg-checkpoint .lg-answer-review .feedback p{
+ margin:4px 0 0;
+ padding:0;
+ border:0;
+ background:transparent;
+ color:var(--ds-body);
+}
+html body #site .lg-checkpoint .lg-answer-review .feedback:focus-visible{outline:2px solid var(--ds-focus);outline-offset:3px}
+html body #site .lg-checkpoint .lg-answer-review .nb-feedback-symbol{flex:0 0 auto}
+html body #site .lg-checkpoint .lg-feedback-help{
+ display:flex;
+ align-items:start;
+ column-gap:16px;
+ flex-wrap:wrap;
+ margin-top:8px;
+}
+html body #site .lg-feedback-help .lg-hint{flex-basis:100%;order:1;margin-block:6px}
+html body #site .lg-checkpoint .lg-worked-answer{margin:12px 0 0}
+html body #site .lg-worked-answer>p{margin-block:8px 12px}
+html body #site .lg-answer-reference{
+ display:flex;
+ flex-wrap:wrap;
+ align-items:baseline;
+ gap:4px 12px;
+ margin-block:10px;
+ padding:10px 12px;
+ background:var(--ds-selected);
+ border-radius:var(--ds-radius);
+}
+html body #site .lg-answer-reference>span{color:var(--ds-muted);font-size:.875rem}
+html body #site :is(.lg-recap-grid,.lg-answer-proof,.lg-mistake-pair){
+ display:grid;
+ gap:10px;
+ padding:0;
+}
+html body #site .lg-recap-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html body #site .lg-answer-proof{grid-template-columns:repeat(3,minmax(0,1fr));margin:12px 0 0}
+html body #site .lg-mistake-pair{grid-template-columns:repeat(2,minmax(0,1fr));margin:0}
+html body #site :is(.lg-recap-grid,.lg-answer-proof,.lg-mistake-pair)>div{
+ min-inline-size:0;
+ padding:10px 12px;
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+ background:var(--ds-surface);
+}
+html body #site .lg-recap-grid dt{color:var(--ds-ink);font-weight:700}
+html body #site :is(.lg-answer-proof,.lg-mistake-pair) dt{color:var(--ds-muted);font-size:.875rem}
+html body #site :is(.lg-recap-grid,.lg-answer-proof,.lg-mistake-pair) dd{margin:4px 0 0;overflow-wrap:anywhere}
+html body #site .lg-answer-proof code{display:inline-block;color:var(--ds-ink);font:600 .9rem/1.8 var(--product-code-font)}
+html body #site .lg-mistake-pair>div:last-child{background:var(--ds-selected)}
+html body #site .lg-mistake-pair pre{
+ margin:0;
+ padding:0;
+ border:0;
+ background:transparent;
+ overflow-wrap:anywhere;
+ white-space:pre-wrap;
+ font-family:var(--product-code-font);
+}
+html body #site .lg-mistake>p{margin:10px 0 0}
+html body #site .lg-exam-bridge ol{max-inline-size:65ch}
+html body #site .lg-exam-bridge li+li{margin-block-start:6px}
+@media (max-width:600px){
+ html body #site :is(.lg-recap-grid,.lg-answer-proof,.lg-mistake-pair){grid-template-columns:minmax(0,1fr);gap:6px}
+ html body #site .lg-answer-proof>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
+ html body #site .lg-answer-proof dd{margin:0}
+}
