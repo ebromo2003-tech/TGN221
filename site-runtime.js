@@ -810,9 +810,23 @@ const beforeGuidedScope=experienceScope;
 experienceScope=function(){const id=experienceLessonId();return id?'lesson:'+id+':guided:'+learningStage(id):beforeGuidedScope();};
 const beforeGuidedStatus=experienceLessonStatus;
 experienceLessonStatus=function(id){const s=beforeGuidedStatus(id),stage=learningStage(id);return {...s,step:s.completed?5:s.visited?stage+1:0,percent:s.completed?100:s.visited?Math.min(80,stage*20):0,label:s.completed?'مكتمل':s.passed?'جاهز للإكمال':s.visited?'قيد المراجعة':'لم يبدأ',detail:s.completed?'اجتزت سؤال الفهم وثبّتّ الإكمال':s.visited?'الجزء '+(stage+1)+' من 5 · '+learningStages[stage][1]:'ابدأ بفهم الفكرة'};};
-experienceLessonBar=function(id){const status=experienceLessonStatus(id),stage=learningStage(id);return `<section class="pm-lesson-position lg-position ${status.completed?'is-complete':'is-started'}" aria-label="موضعك داخل الدرس"><div class="pm-position-top"><div><strong>الجزء ${stage+1} من 5 · ${learningStages[stage][1]}</strong></div><span class="pm-save-state">${storageError?'الحفظ غير متاح':'محفوظ على هذا الجهاز'}</span></div><p class="lg-position-note">${status.completed?'الوحدة مكتملة؛ راجع أي جزء.':'الإكمال بعد اجتياز سؤال الفهم وتأكيدك.'}</p></section>`;};
+experienceLessonBar=function(id){
+ const status=experienceLessonStatus(id),stage=learningStage(id);
+ return `<section class="pm-lesson-position lg-position ${status.completed?'is-complete':'is-started'}" aria-label="موضعك داخل الدرس">
+  <div class="pm-position-top"><strong>${status.completed?'الوحدة مكتملة':'مسار الوحدة'} <span class="lg-part-count">الجزء ${stage+1} من ${learningStages.length}</span></strong>
+   <span class="pm-save-state">${storageError?'الحفظ غير متاح':'محفوظ على هذا الجهاز'}</span>
+  </div>
+ </section>`;
+};
 function learningButton(label,action,extra='',cls='button secondary'){return `<button type="button" class="${cls}" data-learn-action="${action}" ${extra}>${label}</button>`;}
-function learningNavigator(id){const stage=learningStage(id);return `<nav class="lg-stage-nav" aria-label="أجزاء الدرس">${learningStages.map(([key,label],i)=>`<button type="button" data-learn-action="stage" aria-label="${label}" data-stage="${i}" ${i===stage?'aria-current="step"':''}><span aria-hidden="true">${i+1}</span><span class="studio-stage-full">${label}</span><span class="studio-stage-short" aria-hidden="true">${['الفكرة','المثال','التجربة','الفهم','الخلاصة'][i]}</span></button>`).join('')}</nav>`;}
+function learningNavigator(id){
+ const stage=learningStage(id);
+ const shortLabels=['الفكرة','المثال','التجربة','الفهم','الخلاصة'];
+ return `<nav class="lg-stage-nav" aria-label="أجزاء الدرس">${learningStages.map(([,label],i)=>`
+  <button type="button" data-learn-action="stage" aria-label="${label}" data-stage="${i}" ${i===stage?'aria-current="step"':''}>
+   <span class="lg-step-number" aria-hidden="true">${i+1}</span><span class="studio-stage-full">${label}</span><span class="studio-stage-short" aria-hidden="true">${shortLabels[i]}</span>
+  </button>`).join('')}</nav>`;
+}
 function miniHint(q){const open=!!UI.checked['hint.'+q.id];return `${learningButton(open?'إخفاء التلميح':'أحتاج تلميحًا','hint',`data-qid="${q.id}" aria-expanded="${open}" aria-controls="hint-${q.id}"`,'text-button')}<p class="lg-hint" id="hint-${q.id}" ${!open?'hidden':''}>${esc(q.hint||GUIDES[q.topic]?.hint||'ارجع إلى المطلوب وحدّد وظيفة كل جزء من الكود.')}</p>`;}
 const questionBeforeGuided=question;
 question=function(q){const mini=guideQuestions.some(x=>x.id===q.id),final=Object.values(lessonChecks).some(x=>x.id===q.id);if(!mini&&!final)return questionBeforeGuided(q);const host=document.createElement('div');host.innerHTML=questionBeforeGuided(q);const panel=host.firstElementChild;panel.classList.add('lg-checkpoint');panel.querySelector('h3').innerHTML=learningText(q.prompt);panel.querySelectorAll('.answer-option>bdi').forEach(el=>{el.dir='auto';el.innerHTML=learningText(el.textContent);});panel.insertAdjacentHTML('afterbegin',`<span class="lg-kicker">${mini?'وقفة فهم · تدريب داعم':'سؤال إتقان الوحدة · تدريب داعم'}</span>`);const actions=panel.querySelector('.actions');if(!UI.checked[q.id]){const hint=document.createElement('div');hint.className='lg-hint-control';hint.innerHTML=miniHint(q);actions.before(hint);}else if(!correct(q,UI.answers[q.id])){const text=q.reasons?.[UI.answers[q.id]]||GUIDES[q.topic]?.feedback?.[UI.answers[q.id]];if(text){const note=document.createElement('p');note.className='lg-why-choice';note.innerHTML='لماذا يحتاج اختيارك إلى مراجعة؟ '+learningText(text);panel.querySelector('.feedback')?.after(note);}panel.insertAdjacentHTML('beforeend',miniHint(q)+learningButton('ارجع إلى شرح المثال','stage','data-stage="1"','text-button'));}return host.innerHTML;};
@@ -866,14 +880,23 @@ function guideIdea(id) {
   ? `<table class="lg-compare"><thead><tr>${brief.columns.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
      <tbody>${brief.rows.map(row => `<tr>${row.map(value => `<td><code dir="ltr">${esc(value)}</code></td>`).join('')}</tr>`).join('')}</tbody></table>`
   : `<ol class="lg-worked-steps">${brief.steps.map(([label, value]) => `<li><span>${esc(label)}</span><code dir="ltr">${esc(value)}</code></li>`).join('')}</ol>`;
- const terms = guide.concepts.map(term => `<section class="lg-concept"><h3>${learningText(term.term)}</h3><p>${learningText(term.text)}</p><pre class="lg-example-fragment" dir="auto"><code>${esc(term.example)}</code></pre></section>`).join('');
+ const terms = guide.concepts.map(term => {
+  const rows=term.example.split(/[\n·]/).map(row=>row.trim());
+  const hasArabic=/[\u0600-\u06ff]/.test(term.example);
+  const reference=hasArabic
+   ? `<ul class="lg-example-fragment lg-term-examples">${rows.map(row=>`<li>${learningText(row.replace(' → ',' · '))}</li>`).join('')}</ul>`
+   : `<pre class="lg-example-fragment" dir="ltr"><code>${esc(term.example)}</code></pre>`;
+  return `<section class="lg-concept"><h3>${learningText(term.term)}</h3><p>${learningText(term.text)}</p>${reference}</section>`;
+ }).join('');
  return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title">
   <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(brief.title)}</h2></header>
-  ${id==='arrays'?pairedCells(-1):example}<p class="lg-example-reading">${learningText(brief.result)}</p>
-  <details class="ux-reference" id="full-context-${id}"><summary>المصطلحات وشرح المذكرة</summary>
-   <div class="lg-concepts">${terms}</div><p>${learningText(lesson.objective)}</p><p>${learningText(lesson.intro)}</p>
-   <p>${learningText(guide.why)}</p>${guide.prerequisite ? link('/learn/'+guide.prerequisite+'/', 'راجع '+lessons.find(item => item.id===guide.prerequisite).title, 'text-button') : ''}
-  </details>${question(guide.checks[0])}</section>`;
+  ${id==='arrays'?pairedCells(-1):example}
+  <div class="lg-example-reading"><strong>ما الذي نلاحظه؟</strong><p>${learningText(brief.result)}</p></div>
+  ${question(guide.checks[0])}
+  <details class="ux-reference lg-concept-reference" id="full-context-${id}"><summary>المصطلحات وشرح المذكرة</summary>
+   <div class="lg-concepts">${terms}</div><div class="lg-course-context"><p>${learningText(lesson.objective)}</p><p>${learningText(lesson.intro)}</p>
+   <p>${learningText(guide.why)}</p>${guide.prerequisite ? link('/learn/'+guide.prerequisite+'/', 'راجع '+lessons.find(item => item.id===guide.prerequisite).title, 'text-button') : ''}</div>
+  </details></section>`;
 }
 function traceIndex(id){return Math.max(0,Math.min(GUIDES[id].trace.length-1,Number(v('guide.trace.'+id,'0'))||0));}
 function tracedCode(l,step){const host=document.createElement('div');host.innerHTML=code(l.code);host.querySelector('.code-window').classList.add('lg-code-window');host.querySelectorAll('.code-line').forEach((line,index)=>{if(step.lines.includes(index)){line.classList.add('highlighted');line.setAttribute('aria-current','step');}});return host.innerHTML;}
@@ -921,9 +944,24 @@ function guideExample(id){
  const active=step.lines.map(i=>l.code.split('\n')[i]).join('\n');
  const body=traceNotes[id][index];
  const steps=g.trace.map((item,i)=>learningButton(i+1,'trace',`data-index="${i}" aria-label="الخطوة ${i+1}: ${esc(item.title)}" aria-pressed="${i===index}"`,'chip')).join('');
+ const lineLabel=step.lines.length===1?'السطر':'الأسطر';
  return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(g.exampleTitle)}</h2><p>${learningText(g.task)}</p></header>
- <div class="lg-trace-layout"><div class="studio-listing">${tracedCode(l,step)}</div><section class="lg-trace-explanation" aria-live="polite"><small>الخطوة ${index+1} من ${last+1} · السطر ${step.lines.map(i=>i+1).join('، ')}</small><pre class="studio-active" dir="ltr"><code>${esc(active)}</code></pre><h3>${learningText(step.title)}</h3><p>${learningText(body)}</p><div class="lg-trace-effect"><pre dir="auto">${learningText(step.effect)}</pre></div>${id==='plotting'?plotPreview(index):id==='arrays'&&index===3?pairedCells(-1):''}</section></div>
- <nav class="lg-line-nav" aria-label="خطوات المثال">${steps}</nav><div class="lg-trace-actions">${learningButton('السابق','trace',`data-move="back" data-index="${index-1}" ${index===0?'disabled':''}`)}${index<last?learningButton('التالي','trace',`data-move="next" data-index="${index+1}"`):''}${index>0?learningButton('أعد المثال','trace','data-move="reset" data-index="0"','text-button'):''}</div>
+ <div class="lg-trace-controls">
+  <nav class="lg-line-nav" aria-label="خطوات المثال">${steps}</nav>
+  <div class="lg-trace-actions">
+   ${learningButton('السابق','trace',`data-move="back" data-index="${index-1}" ${index===0?'disabled':''}`)}
+   ${learningButton('التالي','trace',`data-move="next" data-index="${index+1}" ${index===last?'disabled':''}`)}
+   ${learningButton('أعد المثال','trace',`data-move="reset" data-index="0" ${index===0?'disabled':''}`,'text-button')}
+  </div>
+ </div>
+ <div class="lg-trace-layout"><div class="studio-listing">${tracedCode(l,step)}</div>
+  <section class="lg-trace-explanation" aria-live="polite">
+   <small>الخطوة ${index+1} من ${last+1} · ${lineLabel} ${step.lines.map(i=>i+1).join('، ')}</small>
+   <h3>${learningText(step.title)}</h3><pre class="studio-active" dir="ltr"><code>${esc(active)}</code></pre>
+   <p>${learningText(body)}</p><div class="lg-trace-effect"><strong>أثر الخطوة</strong><pre dir="auto">${learningText(step.effect)}</pre></div>
+   ${id==='plotting'?plotPreview(index):id==='arrays'&&index===3?pairedCells(-1):''}
+  </section>
+ </div>
  <details class="ux-reference studio-full-code"><summary>عرض الكود الكامل ونسخه</summary>${code(l.code)}</details>
  <details class="ux-reference"><summary>الناتج الكامل وطريقة التحقّق</summary><section class="lg-output"><h3 id="output-title">الناتج المرجعي</h3><pre dir="ltr"><code>${esc(l.output)}</code></pre><p>${learningText(g.result)}</p><h3>كيف أتحقّق؟</h3><p>${learningText(g.verify)}</p>${['plotting','distance'].includes(id)?graphSVG(id):''}</section></details>
  <details class="ux-reference"><summary>شرح الأسطر من المذكرة</summary><p>${learningText(step.body)}</p><dl class="t221-breakdown">${l.steps.map(([term,text])=>`<div><dt><code dir="auto">${esc(term)}</code></dt><dd>${learningText(text)}</dd></div>`).join('')}</dl></details><p class="lg-simulation-note">محاكاة توضيحية لمثال المذكرة.</p>${question(g.checks[1])}</section>`;
@@ -933,11 +971,75 @@ function distancePractice(){
  const current=options.find(o=>o[0]===v('distance.triangle'))||options[0];
  return `<h3>من ضلعي المثلث إلى الوتر</h3><div class="chips">${options.map(([key,label])=>learningButton(label,'distance',`data-value="${key}" aria-pressed="${key===current[0]}"`,'chip')).join('')}</div><div data-geometry="${current[0]}">${graphSVG('distance')}</div><div class="function-output" role="status" dir="ltr">${current[2]}</div>`;
 }
-function guidePractice(id){const g=GUIDES[id];return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${{libraries:'غيّر الاستيراد، ثم استدعِ الدالة',sympy:'حلّ المعادلة وتحقّق بالتعويض',arrays:'اختر فهرسًا وتتبّع العنصر',roots:'رتّب المعاملات واختبر الجذور',distance:'احسب المسافة خطوة بخطوة',plotting:'ابنِ الرسم أمرًا بعد أمر'}[id]}</h2></header><div class="lg-laboratory">${id==='distance'?distancePractice():lessonInteraction(id)}</div>${question(g.checks[2])}<details class="ux-reference lg-mistakes"><summary>أخطاء شائعة وتصحيحها</summary>${g.mistakes.map(m=>`<div class="lg-mistake"><pre dir="ltr"><code>${esc(m.bad)}</code></pre><p>${learningText(m.why)}</p><strong>الصيغة الصحيحة</strong><pre dir="ltr"><code>${esc(m.fix)}</code></pre></div>`).join('')}</details></section>`;}
-function guideFinalCheck(id){const q=lessonChecks[id];return `<section class="panel activity-panel lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">طبّق ما تعلّمته</h2><p>اختر إجابة ثم تحقّق من سببها.</p></header>${question(q)}</section>`;}
-function guideSummary(id){const l=lessons.find(l=>l.id===id),g=GUIDES[id],q=DATA.pastQuestions.find(q=>q.id===g.exam.id),part=DATA.pastQuestions.filter(x=>x.group===q.group).findIndex(x=>x.id===q.id),passed=!!UI.checked[lessonChecks[id].id]&&correct(lessonChecks[id],UI.answers[lessonChecks[id].id]);return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">خلاصة ${esc(l.title)}</h2><p>${passed?'اجتزت سؤال الفهم. راجع النقاط التالية، ثم ثبّت إكمال الوحدة.':'يمكنك قراءة الخلاصة الآن؛ اجتز سؤال الفهم لتثبيت إكمال الوحدة.'}</p></header><ul class="lg-summary-list">${g.summary.map(text=>`<li>${learningText(text)}</li>`).join('')}</ul><details class="ux-reference"><summary>خطأ شائع وطريقة تصحيحه</summary><p>${learningText(g.mistakes[0].why)}</p><pre dir="ltr">${esc(g.mistakes[0].fix)}</pre><p>${learningText(l.takeaway)}</p></details><section class="lg-exam-bridge"><span class="eyebrow">من الفكرة إلى ورقة الأسئلة</span><h3>كيف أفكّر في سؤال الامتحان؟</h3><p>في المذكرة: ${esc(q.prompt)}</p><ol>${g.exam.strategy.map(text=>`<li>${learningText(text)}</li>`).join('')}</ol><a class="button secondary" href="#/exam/?q=${q.group}&part=${part+1}">طبّق على السؤال الأصلي</a></section><a class="text-button" href="#/mock-exam/">الاختبار التجريبي</a>${id==='plotting'?studentRecommendations():''}<details class="reference-page" id="lesson-reference"><summary><span>صفحة ${l.page} من المذكرة</span><small>تتضمّن الشرح والحلول</small></summary><div>${image('/references/pages/'+id+'.webp','المرجع البصري لوحدة '+l.title)}</div></details></section>`;}
-lessonView=function(id){const index=lessons.findIndex(l=>l.id===id);if(index<0)return catalogView();learningStageFromURL(id);experienceMarkLesson();const l=lessons[index],g=GUIDES[id],stage=learningStage(id),done=P.completed.includes(id),q=lessonChecks[id],passed=!!UI.checked[q.id]&&correct(q,UI.answers[q.id]),next=lessons[index+1],previous=lessons[index-1];UX.route=path;
- return `<div class="container lesson-layout lg-lesson"><aside class="lesson-sidebar"><a class="text-button px-catalog-return" href="#/learn/">العودة إلى الفهرس</a><div class="sidebar-title">وحدات المراجعة</div>${lessons.map((x,i)=>`<a class="sidebar-lesson ${x.id===id?'active':''}" href="#/learn/${x.id}/" ${x.id===id?'aria-current="page"':''}><span>${P.completed.includes(x.id)?'✓':i+1}</span>${esc(x.title)}</a>`).join('')}</aside><article class="lesson-main"><header class="page-heading lg-lesson-heading"><span class="eyebrow">الوحدة ${index+1} من 6 · ${l.minutes} دقائق تقريبًا</span><h1>${esc(l.title)}</h1><p>${learningText(lessonEssentials[id].lead)}</p></header>${learningNavigator(id)}${[guideIdea,guideExample,guidePractice,guideFinalCheck,guideSummary][stage](id)}<div class="lesson-complete panel" ${stage!==4?'hidden':''}><div><h3>${done?'الوحدة مكتملة':'ثبّت ما تعلّمته'}</h3><p>${done?'تقدّمك محفوظ، ويمكنك العودة إلى أي جزء.':passed?'اجتزت سؤال الفهم. أكّد الإكمال لتحديث تقدّمك.':'لم يُثبّت الإكمال بعد. ارجع إلى سؤال الفهم وأجب إجابة صحيحة.'}</p></div>${done?link(next?'/learn/'+next.id+'/':'/exam/',next?'ابدأ الوحدة التالية':'انتقل إلى ورقة الأسئلة','button'):passed?button('complete-lesson','تأكيد إكمال الوحدة',`data-id="${id}"`):learningButton('انتقل إلى سؤال الفهم','stage','data-stage="3"','button')}</div><nav class="lg-part-actions" aria-label="التنقل داخل الدرس"><span>الجزء ${stage+1} من 5</span><div>${stage>0?learningButton('الجزء السابق','stage',`data-stage="${stage-1}"`):''}${stage<4?learningButton(learningStages[stage+1][1],'stage',`data-stage="${stage+1}"`,'button'):''}</div></nav><nav class="page-bottom-actions lg-unit-actions" aria-label="التنقل بين الوحدات">${previous?link('/learn/'+previous.id+'/','الوحدة السابقة','text-button'):link('/learn/','الفهرس','text-button')}${next?link('/learn/'+next.id+'/','الوحدة التالية','text-button'):link('/exam/','ورقة الأسئلة','text-button')}</nav></article></div>`;
+const practicePrompts={
+ libraries:['غيّر الاستيراد، ثم استدعِ الدالة','بدّل بين صيغ الاستيراد ولاحظ متى تكتب اسم المكتبة قبل الدالة.'],
+ sympy:['حلّ المعادلة وتحقّق بالتعويض','جرّب الحالتين وقارن قيمة الطرف الأيسر بعد التعويض بكل حلّ.'],
+ arrays:['اختر فهرسًا وتتبّع العنصر','اختر كل زوج من العناصر ولاحظ كيف يتغيّر حاصل الضرب.'],
+ roots:['رتّب المعاملات واختبر الجذور','انقل معاملات المعادلة بإشاراتها، ثم جرّب قيمة تجعل الطرف الأيسر صفرًا.'],
+ distance:['احسب المسافة خطوة بخطوة','اختر الفرق الأفقي ثم الرأسي، وتتبّع كيف يدخل كل منهما في حساب المسافة.'],
+ plotting:['ابنِ الرسم أمرًا بعد أمر','اختر أوامر الرسم بالترتيب وراقب متى يظهر الخط والعنوان والشبكة.']
+};
+function guidePractice(id){
+ const g=GUIDES[id],[title,prompt]=practicePrompts[id];
+ return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title">
+  <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(title)}</h2><p>${learningText(prompt)}</p></header>
+  <div class="lg-laboratory">${id==='distance'?distancePractice():lessonInteraction(id)}</div>
+  ${question(g.checks[2])}
+  <details class="ux-reference lg-mistakes"><summary>أخطاء شائعة وتصحيحها</summary>
+   ${g.mistakes.map(m=>`<div class="lg-mistake"><pre dir="ltr"><code>${esc(m.bad)}</code></pre>
+    <p>${learningText(m.why)}</p><strong>الصيغة الصحيحة</strong><pre dir="ltr"><code>${esc(m.fix)}</code></pre>
+   </div>`).join('')}
+  </details>
+ </section>`;
+}
+function guideFinalCheck(id){
+ const q=lessonChecks[id],done=P.completed.includes(id);
+ return `<section class="panel activity-panel lg-content" aria-labelledby="learning-part-title">
+  <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">اختبر فهمك</h2>
+   <p>${done?'أعد السؤال لتراجع الفكرة وسبب الإجابة.':'اختر إجابتك ثم تحقّق منها. بعد الإجابة الصحيحة يمكنك تثبيت الإكمال من الخلاصة.'}</p>
+  </header>${question(q)}</section>`;
+}
+function guideSummary(id){const l=lessons.find(l=>l.id===id),g=GUIDES[id],q=DATA.pastQuestions.find(q=>q.id===g.exam.id),part=DATA.pastQuestions.filter(x=>x.group===q.group).findIndex(x=>x.id===q.id);return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">خلاصة ${esc(l.title)}</h2></header><ul class="lg-summary-list">${g.summary.map(text=>`<li>${learningText(text)}</li>`).join('')}</ul><details class="ux-reference"><summary>خطأ شائع وطريقة تصحيحه</summary><p>${learningText(g.mistakes[0].why)}</p><pre dir="ltr">${esc(g.mistakes[0].fix)}</pre><p>${learningText(l.takeaway)}</p></details><section class="lg-exam-bridge"><span class="eyebrow">من الفكرة إلى ورقة الأسئلة</span><h3>كيف أفكّر في سؤال الامتحان؟</h3><p>${learningText(q.prompt)}</p><ol>${g.exam.strategy.map(text=>`<li>${learningText(text)}</li>`).join('')}</ol><a class="button secondary" href="#/exam/?q=${q.group}&part=${part+1}">طبّق على السؤال الأصلي</a></section><a class="text-button" href="#/mock-exam/">الاختبار التجريبي</a>${id==='plotting'?studentRecommendations():''}<details class="reference-page" id="lesson-reference"><summary><span>صفحة ${l.page} من المذكرة</span><small>تتضمّن الشرح والحلول</small></summary><div>${image('/references/pages/'+id+'.webp','المرجع البصري لوحدة '+l.title)}</div></details></section>`;}
+function learningPartActions(stage,passed){
+ const nextLabels=['تتبّع المثال','جرّب بنفسك','اختبر فهمك',passed?'انتقل إلى الخلاصة وثبّت الإكمال':'راجع الخلاصة'];
+ return `<nav class="lg-part-actions" aria-label="التنقل داخل الدرس">
+  ${stage>0?learningButton('الجزء السابق','stage',`data-stage="${stage-1}"`,'text-button'):''}
+  ${stage<4?learningButton(nextLabels[stage],'stage',`data-stage="${stage+1}"`,'button lg-next-part'):''}
+ </nav>`;
+}
+lessonView=function(id){
+ const index=lessons.findIndex(lesson=>lesson.id===id);
+ if(index<0)return catalogView();
+ learningStageFromURL(id);experienceMarkLesson();
+ const l=lessons[index],stage=learningStage(id),done=P.completed.includes(id),q=lessonChecks[id];
+ const passed=!!UI.checked[q.id]&&correct(q,UI.answers[q.id]),next=lessons[index+1],previous=lessons[index-1];
+ UX.route=path;
+ const outcome=done?'تقدّمك محفوظ، ويمكنك العودة إلى أي جزء.':passed?'أجبت إجابة صحيحة. ثبّت الإكمال لتحديث تقدّمك.':'أجب إجابة صحيحة في سؤال الفهم لتتمكّن من تسجيل الإكمال.';
+ const completeAction=done
+  ?link(next?'/learn/'+next.id+'/':'/exam/',next?'ابدأ الوحدة التالية':'انتقل إلى ورقة الأسئلة','button')
+  :passed?button('complete-lesson','تأكيد إكمال الوحدة',`data-id="${id}"`)
+   :learningButton('انتقل إلى سؤال الفهم','stage','data-stage="3"','button');
+ return `<div class="container lesson-layout lg-lesson">
+  <aside class="lesson-sidebar">
+   <a class="text-button px-catalog-return" href="#/learn/">العودة إلى الفهرس</a>
+   <div class="sidebar-title">وحدات المراجعة</div>
+   ${lessons.map((item,i)=>`<a class="sidebar-lesson ${item.id===id?'active':''}" href="#/learn/${item.id}/" ${item.id===id?'aria-current="page"':''}><span>${P.completed.includes(item.id)?'✓':i+1}</span>${esc(item.title)}</a>`).join('')}
+  </aside>
+  <article class="lesson-main">
+   <header class="page-heading lg-lesson-heading">
+    <span class="eyebrow">الوحدة ${index+1} من ${lessons.length} · ${l.minutes} دقائق للمراجعة</span>
+    <h1>${esc(l.title)}</h1><p>${learningText(lessonEssentials[id].lead)}</p>
+   </header>
+   ${learningNavigator(id)}
+   ${[guideIdea,guideExample,guidePractice,guideFinalCheck,guideSummary][stage](id)}
+   ${stage===4?`<section class="lesson-complete panel"><div><h3>${done?'الوحدة مكتملة':'ثبّت إكمال الوحدة'}</h3><p>${outcome}</p></div>${completeAction}</section>`:''}
+   ${learningPartActions(stage,passed)}
+   <nav class="page-bottom-actions lg-unit-actions" aria-label="التنقل بين الوحدات">
+    ${previous?link('/learn/'+previous.id+'/','الوحدة السابقة','text-button'):link('/learn/','الفهرس','text-button')}
+    ${next?link('/learn/'+next.id+'/','الوحدة التالية','text-button'):link('/exam/','ورقة الأسئلة','text-button')}
+   </nav>
+  </article>
+ </div>`;
 };
 // Correctly restore the same lesson and its current part from the existing store.
 function learningResumeRoute(){if(P.draft)return '/mock-exam/';const last=experience.lastLearning||UX.lastContext,match=typeof last==='string'?/^\/learn\/([^/?]+)\//.exec(last):null;const current=match&&lessons.find(l=>l.id===match[1]&&!P.completed.includes(l.id));if(current)return '/learn/'+current.id+'/';return nextCourseRoute();}
@@ -953,7 +1055,12 @@ function changeLearningStage(index){const id=experienceLessonId();if(!id||!Numbe
   history.pushState(null,'','#'+stagePath);
   path=stagePath;lastRenderedPath=path;UX.route=path;
  }
- render();experiencePersist();requestAnimationFrame(()=>{const heading=$('#learning-part-title');heading?.focus({preventScroll:true});$('.lg-stage-nav')?.scrollIntoView({block:'start',behavior:'instant'});});
+ render();experiencePersist();
+ requestAnimationFrame(()=>{
+  if(path!==stagePath)return;
+  $('#learning-part-title')?.focus({preventScroll:true});
+  $('.vf-learning-navigation')?.scrollIntoView({block:'start',behavior:'instant'});
+ });
 }
 document.addEventListener('click',event=>{const b=event.target.closest?.('[data-learn-action]');if(!b||b.disabled)return;const id=experienceLessonId();if(!id)return;const action=b.dataset.learnAction;if(action==='explore'){
  const allowed={import:['module','direct','alias'],pair:['0','1'],root:['1','2','3']};
