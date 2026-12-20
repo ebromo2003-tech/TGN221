@@ -727,7 +727,7 @@ function checkedExplanation(q,a){const all=E.parts(q,a);return `<div class="t221
 const inheritedQuestion=question;
 question=function(q){if(!q.fields)return inheritedQuestion(q);const a=UI.answers[q.id]||'',checked=!!UI.checked[q.id],ok=correct(q,a);return `<div class="practice-question" data-question="${q.id}"><h3>${esc(q.prompt)}</h3>${!q.template&&q.code?code(q.code):''}${fieldAnswers(q,a,'review',checked)}<p class="nb-answer-instruction">${checked?'درجتك التدريبية: '+E.earned(q,a).toFixed(2).replace(/\.00$/,'')+' / '+q.marks:'أكمل جميع الحقول، ثم تحقّق من الإجابة.'}</p><div class="actions">${!checked?button('course-check','تحقّق من الإجابة',`data-qid="${q.id}" ${!isAnswered(q,a)?'disabled':''}`):button('course-retry','جرّب مرة ثانية',`data-qid="${q.id}"`,'button secondary')}</div>${checked?feedback(ok,esc(q.explanation))+checkedExplanation(q,a):''}</div>`;};
 function graphSVG(kind,showCaption=true){const distance=kind==='distance';const lines=Array.from({length:7},(_,i)=>`<path d="M${50+i*42} 25V280M50 ${280-i*38}H320"/>`).join('');
-return `<figure class="t221-graph"><svg viewBox="0 0 380 330" role="img" aria-label="${distance?'النقطتان A(5,6) وB(2,4)، والضلعان الأفقي والرأسي والوتر بينهما':'My Plot: y = |x + 1| من x=10 إلى30، خط من (10,11) إلى(30,31)'}" dir="ltr"><g class="t221-grid">${lines}</g><path class="t221-axis" d="M50 20V280H340"/><text x="344" y="287">x</text><text x="34" y="20">y</text>${distance?`<path class="t221-dashed horizontal" d="M134 128H260"/><path class="t221-dashed vertical" d="M260 128V52"/><path class="t221-line" d="M134 128L260 52"/><circle cx="134" cy="128" r="5"/><circle cx="260" cy="52" r="5"/><text x="118" y="155">B(2,4)</text><text x="241" y="39">A(5,6)</text><text x="175" y="120">Δx = 3</text><text x="270" y="95">Δy = 2</text>${Array.from({length:7},(_,i)=>`<text x="${47+i*42}" y="301">${i}</text><text x="29" y="${285-i*38}">${i}</text>`).join('')}`:`<path class="t221-line" d="M50 267L302 27"/><text x="155" y="17">My Plot</text>${[10,15,20,25,30].map((n,i)=>`<text x="${42+i*63}" y="302">${n}</text>`).join('')}<text x="13" y="272">11</text><text x="13" y="151">21</text><text x="13" y="32">31</text>`}</svg>${showCaption?`<figcaption dir="ltr">${distance?'d = √(3² + 2²) = √13 ≈ 3.606':'y = |x + 1| · x ∈ [10, 30]'}</figcaption>`:''}</figure>`;}
+return `<figure class="t221-graph"><svg viewBox="0 0 380 330" role="img" aria-label="${distance?'النقطتان A(5,6) وB(2,4)، والضلعان الأفقي والرأسي والوتر بينهما':'My Plot: y = |x + 1| من x=10 إلى30، خط من (10,11) إلى(30,31)'}" dir="ltr"><g class="t221-grid">${lines}</g><path class="t221-axis" d="M50 20V280H340"/><text x="344" y="287">x</text><text x="34" y="20">y</text>${distance?`<path class="t221-dashed horizontal" d="M134 128H260"/><path class="t221-dashed vertical" d="M260 128V52"/><path class="t221-line" d="M134 128L260 52"/><circle cx="134" cy="128" r="5"/><circle cx="260" cy="52" r="5"/><text x="118" y="155">B(2,4)</text><text x="241" y="39">A(5,6)</text><text x="175" y="120">Δx = 3</text><text x="270" y="95">Δy = 2</text>${Array.from({length:7},(_,i)=>`<text x="${47+i*42}" y="301">${i}</text><text x="29" y="${285-i*38}">${i}</text>`).join('')}`:`<path class="t221-line" d="M50 267L302 27"/><g class="t221-endpoints"><text x="60" y="268">(10, 11)</text><text x="228" y="32">(30, 31)</text></g><text x="155" y="17">My Plot</text>${[10,15,20,25,30].map((n,i)=>`<text x="${42+i*63}" y="302">${n}</text>`).join('')}<text x="13" y="272">11</text><text x="13" y="151">21</text><text x="13" y="32">31</text>`}</svg>${showCaption?`<figcaption dir="ltr">${distance?'d = √(3² + 2²) = √13 ≈ 3.606':'y = |x + 1| · x ∈ [10, 30]'}</figcaption>`:''}</figure>`;}
 function practiceCard(title,body){
  return `<section class="lg-practice-card"><h3>${learningText(title)}</h3>${body}</section>`;
 }
@@ -908,7 +908,15 @@ const GUIDES=globalThis.TGN221Learning;
 function learningText(value){
  const source=String(value??'').replace(/([\u0600-\u06ff])(?=[A-Za-z0-9])/g,'$1 ').replace(/([A-Za-z0-9])(?=[\u0600-\u06ff])/g,'$1 ');
  const pattern=/[A-Za-z0-9_Δ√|+\-−×*=\/()[\]{}'".,²³]+(?:[ \t]*[A-Za-z0-9_Δ√|+\-−×*=\/()[\]{}'".,²³]+)*/g;let html='',at=0;
- for(const match of source.matchAll(pattern)){html+=esc(source.slice(at,match.index));html+=/[A-Za-z0-9Δ√]/.test(match[0])?'<bdi dir="ltr">'+esc(match[0])+'</bdi>':esc(match[0]);at=match.index+match[0].length;}
+for(const match of source.matchAll(pattern)){
+  const token=match[0];
+  const codeWord=/^(?:[a-z]|np|plt|math|numpy|sympy|pyplot|sqrt|dist|array|roots|abs|Symbol|Eq|solve|print|linspace|plot|title|grid|show|que|True|False)\.?$/.test(token);
+  const call=/^(?:import |from )|[a-z][\w]*\.[a-z_]|[a-z][\w]*[([]/i.test(token);
+  const classes=[token.length<=25?'lg-short-token':'',codeWord||call?'lg-inline-code':''].filter(Boolean).join(' ');
+  html+=esc(source.slice(at,match.index));
+  html+=/[A-Za-z0-9Δ√]/.test(token)?`<bdi dir="ltr" class="${classes}">${esc(token)}</bdi>`:esc(token);
+  at=match.index+token.length;
+ }
  return html+esc(source.slice(at));
 }
 const learningStages=[['idea','افهم الفكرة'],['example','تتبّع المثال'],['practice','جرّب بنفسك'],['check','اختبر فهمك'],['summary','الخلاصة والامتحان']];
@@ -1037,7 +1045,7 @@ const lessonEssentials = {
   title: 'طريقتان لحساب جذر العدد 9',
   columns: ['الاستيراد', 'الاستدعاء'],
   rows: [['import math', 'math.sqrt(9)'], ['from math import sqrt', 'sqrt(9)']],
-  result: 'في الحالتين نحصل على 3.0. وإذا استخدمت اسمًا مختصرًا مثل np، فاكتب هذا الاسم عند الاستدعاء.'
+  result: 'الناتج 3.0 في الحالتين. عند استيراد الوحدة استخدم اسمها قبل النقطة. وعند استيراد sqrt مباشرة استدعها باسمها. وإذا اخترت اسمًا مختصرًا مثل np، فاستخدمه عند الاستدعاء.'
  },
  sympy: {
   lead: 'القيمة المطلقة هي البعد عن الصفر. حتى يكون بُعد a + 6 عن الصفر ثلاثة، يمكن أن تكون قيمته 3 أو −3.',
@@ -1096,6 +1104,7 @@ function guideIdea(id) {
        <div class="lg-step-values">${values.map(([value,kind])=>lessonExampleValue(value,kind)).join('')}</div>
       </div></li>`).join('')}</ol>`;
  const formulaExamples={sympy:[2],arrays:[2],roots:[0],distance:[0,1,2],plotting:[1]};
+ const hasDiagram=id==='distance'||id==='plotting';
  const terms = guide.concepts.map((term,index) => {
   const rows=term.example.split(/[\n·]/).map(row=>row.trim());
   const hasArabic=/[\u0600-\u06ff]/.test(term.example);
@@ -1106,11 +1115,12 @@ function guideIdea(id) {
  }).join('');
  return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title">
   <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(brief.title)}</h2></header>
-  ${example}
+  <div class="lg-learning-goal"><strong>هدف الدرس</strong><p>${learningText(lesson.objective)}</p></div>
+  ${hasDiagram?`<div class="lg-worked-layout" data-topic="${id}">${example}${graphSVG(id)}</div>`:example}
   <div class="lg-example-reading"><strong>ما الذي نلاحظه؟</strong><p>${learningText(brief.result)}</p></div>
   ${question(guide.checks[0])}
   <details class="ux-reference lg-concept-reference" id="full-context-${id}"><summary>المصطلحات وشرح المذكرة</summary>
-   <div class="lg-concepts">${terms}</div><div class="lg-course-context"><p>${learningText(lesson.objective)}</p><p>${learningText(lesson.intro)}</p>
+   <div class="lg-concepts">${terms}</div><div class="lg-course-context"><p>${learningText(lesson.intro)}</p>
    <p>${learningText(guide.why)}</p>${guide.prerequisite ? link('/learn/'+guide.prerequisite+'/', 'راجع '+lessons.find(item => item.id===guide.prerequisite).title, 'text-button') : ''}</div>
   </details></section>`;
 }
@@ -1147,7 +1157,7 @@ function plotPreview(index){
  const host=document.createElement('div');host.innerHTML=graphSVG('plotting');
  if(index<5)host.querySelector('.t221-grid').remove();
  if(index<4)[...host.querySelectorAll('text')].find(t=>t.textContent==='My Plot').remove();
- if(index<3)host.querySelector('.t221-line').remove();
+ if(index<3)host.querySelectorAll('.t221-line,.t221-endpoints').forEach(node=>node.remove());
  const svg=host.querySelector('svg');svg.setAttribute('aria-label',labels[index]);
  if(index===1||index===2){
   for(let point=0;point<50;point++){
@@ -1165,6 +1175,27 @@ const traceNotes = {
  distance: ['سنستدعي dist من مكتبة math.', 'الإحداثي الأفقي أولًا، ثم الرأسي.', 'اكتب إحداثيي النقطة الثانية بالترتيب نفسه.', 'تحسب dist طول الوتر من الفرقين الأفقي والرأسي.', 'تعرض print المسافة؛ وتقريبها إلى ثلاث منازل هو 3.606.'],
  plotting: ['استخدم np لتجهيز القيم وplt لرسمها.', 'تولّد linspace خمسين قيمة متساوية التباعد، تشمل الطرفين.', 'أضف 1 إلى كل قيمة ثم خذ قيمتها المطلقة.', 'صِل كل نقطة بالتي تليها بالترتيب.', 'اكتب العنوان أعلى الرسم.', 'تساعد الشبكة على قراءة الإحداثيات.', 'اعرض الشكل بعد اكتمال تنسيقه.']
 };
+function traceValueTable(headers,rows){
+ return `<table class="lg-compare lg-trace-values"><thead><tr>
+  ${headers.map(label=>`<th scope="col">${esc(label)}</th>`).join('')}
+ </tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${lessonExampleValue(value,'formula')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+}
+function traceVisual(id,index){
+ if(id==='arrays'&&index===3)return pairedCells(-1);
+ if(id==='roots'&&index===1)return answerProof(id);
+ if(id==='sympy'&&index===3)return traceValueTable(
+  ['التعبير داخل القيمة المطلقة','قيمة المجهول'],[['a + 6 = 3','a = −3'],['a + 6 = −3','a = −9']]);
+ if(id!=='plotting')return '';
+ const samples=index===2?traceValueTable(['القيمة الأفقية x','الارتفاع que'],[['10','11'],['30','31']]):'';
+ return samples+plotPreview(index);
+}
+function traceOutcome(lesson,guide){
+ return `<div class="lg-trace-final">
+  <strong>${lesson.id==='plotting'?'وصف الرسم الناتج':'الناتج المعروض'}</strong>
+  ${lessonExampleValue(lesson.output,'output')}
+  <p>${learningText(guide.result)}</p>
+ </div>`;
+}
 function guideExample(id){
  const l=lessons.find(item=>item.id===id),g=GUIDES[id],index=traceIndex(id),step=g.trace[index],last=g.trace.length-1;
  const active=step.lines.map(i=>l.code.split('\n')[i]).join('\n');
@@ -1184,8 +1215,9 @@ function guideExample(id){
   <section class="lg-trace-explanation" aria-live="polite">
    <small>الخطوة ${index+1} من ${last+1} · ${lineLabel} ${step.lines.map(i=>i+1).join('، ')}</small>
    <h3>${learningText(step.title)}</h3><pre class="studio-active" dir="ltr"><code>${esc(active)}</code></pre>
-   <p>${learningText(body)}</p><div class="lg-trace-effect"><strong>أثر الخطوة</strong><pre dir="auto">${learningText(step.effect)}</pre></div>
-   ${id==='plotting'?plotPreview(index):id==='arrays'&&index===3?pairedCells(-1):''}
+   <p>${learningText(body)}</p><div class="lg-trace-effect"><strong>أثر الخطوة</strong><p>${learningText(step.effect)}</p></div>
+   ${traceVisual(id,index)}
+   ${index===last?traceOutcome(l,g):''}
   </section>
  </div>
  <details class="ux-reference studio-full-code"><summary>عرض الكود الكامل ونسخه</summary>${code(l.code)}</details>

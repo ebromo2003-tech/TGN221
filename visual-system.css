@@ -851,3 +851,55 @@ html body #site .lg-answer-proof .lg-example-value,html body #site .lg-output pr
  html body #site .lg-code-comparison .lg-example-value{padding-inline:5px}
 }
 html body #site .lg-concept .lg-example-fragment .lg-example-value{padding:0;background:transparent}
+
+/* Keep the learning objective, evidence and result in the student's reading path. */
+html body #site .lg-learning-goal{
+ display:flex;
+ align-items:baseline;
+ flex-wrap:wrap;
+ gap:4px 12px;
+ padding:10px 14px;
+ margin:0 0 16px;
+ background:var(--ds-surface);
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+}
+html body #site .lg-learning-goal>strong{font-size:.875rem;color:var(--ds-accent)}
+html body #site .lg-learning-goal>p{flex:1 1 16rem;margin:0}
+html body #site .lg-worked-layout{
+ display:grid;
+ grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);
+ align-items:start;
+ gap:14px 20px;
+}
+html body #site .lg-worked-layout .lg-step-layout{grid-template-columns:minmax(0,1fr)}
+html body #site .lg-worked-layout .t221-graph{margin:0;max-inline-size:none}
+html body #site .lg-worked-layout[data-topic=distance] .lg-step-values{display:grid;justify-items:start}
+html body #site .lg-trace-effect>p{margin:4px 0 0;white-space:pre-line}
+html body #site .lg-trace-values{margin:12px 0 0}
+html body #site .lg-trace-values :is(td,th){text-align:center;padding:6px;overflow-wrap:anywhere}
+html body #site .lg-trace-values .lg-example-value{padding:3px 5px;font-size:1rem}
+html body #site .lg-trace-final{
+ display:grid;
+ justify-items:start;
+ gap:6px;
+ margin:12px 0 0;
+ padding:10px 12px;
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+ background:var(--ds-page);
+}
+html body #site .lg-trace-final>strong{color:var(--ds-ink);font-size:.9375rem}
+html body #site .lg-trace-final>p{margin:0;color:var(--ds-body)}
+html body #site .lg-trace-final>samp{font-size:1rem}
+@media(max-width:1100px){
+ html body #site .lg-worked-layout{grid-template-columns:minmax(0,1fr)}
+ html body #site .lg-worked-layout .t221-graph{inline-size:min(100%,28rem);justify-self:start}
+}
+
+html body #site .lg-content .lg-short-token{white-space:nowrap}
+html body #site .lg-content .lg-inline-code{font-family:var(--product-code-font);font-size:.92em}
+html body #site .t221-graph .t221-endpoints text{direction:ltr;unicode-bidi:isolate}
+@media(max-width:360px){html body #site .lg-content .lg-short-token{white-space:normal}}
+
+html body #site .lg-content .t221-graph figcaption[dir=rtl]{font-family:var(--product-ui-font);color:var(--ds-muted)}
