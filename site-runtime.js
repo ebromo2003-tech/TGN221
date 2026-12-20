@@ -778,7 +778,7 @@ function equationPractice(){
    <div class="calculation lg-practice-equation" dir="ltr">|a + 6| = 3</div>
    <div class="chips" role="group" aria-label="حالة القيمة المطلقة">${[['positive','الحالة الموجبة'],['negative','الحالة السالبة']].map(choose).join('')}</div>
    <div class="function-output lg-case-output" role="status">
-    ${['داخل القيمة المطلقة','قيمة المجهول','التعويض'].map((label,index)=>`<div><small>${label}</small><code dir="ltr">${branch[index]}</code></div>`).join('')}
+    ${['داخل القيمة المطلقة','قيمة المجهول','التعويض'].map((label,index)=>`<div><small>${label}</small><code dir="ltr" class="lg-equation-code">${branch[index]}</code></div>`).join('')}
    </div>`)}
   ${practiceCard('اكتب المعادلة باستخدام SymPy',`
    <p>عرّف الرمز بـ <code dir="ltr">Symbol</code>، ثم اختر أداة المساواة وأداة القيمة المطلقة. تستخدم <code dir="ltr">solve</code> بعد تعريف المعادلة.</p>
@@ -953,7 +953,7 @@ const lessonProofs={
 };
 function answerProof(id){
  return `<dl class="lg-answer-proof">${lessonProofs[id].map(([label,value])=>`
-  <div><dt>${learningText(label)}</dt><dd><code dir="ltr">${esc(value)}</code></dd></div>`).join('')}</dl>`;
+  <div><dt>${learningText(label)}</dt><dd><code dir="ltr"${id==='sympy'?' class="lg-equation-code"':''}>${esc(value)}</code></dd></div>`).join('')}</dl>`;
 }
 function miniHint(q){
  const open=!!UI.checked['hint.'+q.id];
@@ -1074,8 +1074,8 @@ function guideIdea(id) {
  const guide = GUIDES[id];
  const brief = lessonEssentials[id];
  const example = brief.rows
-  ? `<table class="lg-compare"><thead><tr>${brief.columns.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
-     <tbody>${brief.rows.map(row => `<tr>${row.map(value => `<td><code dir="ltr">${esc(value)}</code></td>`).join('')}</tr>`).join('')}</tbody></table>`
+  ? `<table class="lg-compare${id==='sympy'?' lg-equation-table':''}"><thead><tr>${brief.columns.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+     <tbody>${brief.rows.map(row => `<tr>${row.map(value => `<td><code dir="ltr"${id==='sympy'?' class="lg-equation-code"':''}>${esc(value)}</code></td>`).join('')}</tr>`).join('')}</tbody></table>`
   : `<ol class="lg-worked-steps">${brief.steps.map(([label, value]) => `<li><span>${esc(label)}</span><code dir="ltr">${esc(value)}</code></li>`).join('')}</ol>`;
  const terms = guide.concepts.map(term => {
   const rows=term.example.split(/[\n·]/).map(row=>row.trim());

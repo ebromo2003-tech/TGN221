@@ -796,3 +796,39 @@ html body #site .lg-exam-bridge li+li{margin-block-start:6px}
  html body #site .lg-answer-proof>div{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px}
  html body #site .lg-answer-proof dd{margin:0}
 }
+
+/* Keep the symbols, signs and result readable in the absolute-value examples. */
+html body #site .lg-content code.lg-equation-code{
+ display:inline-block;
+ box-sizing:border-box;
+ max-inline-size:100%;
+ padding:5px 10px;
+ border-radius:8px;
+ background:var(--ds-page);
+ color:var(--ds-ink);
+ font-family:var(--product-code-font);
+ font-size:clamp(1rem,1.4vw,1.25rem);
+ font-weight:600;
+ font-variant-numeric:tabular-nums;
+ line-height:1.55;
+ letter-spacing:.015em;
+ text-align:left;
+ unicode-bidi:isolate;
+ white-space:pre-wrap;
+ overflow-wrap:normal;
+}
+html body #site .lg-equation-table :is(th,td){text-align:center}
+html body #site .lg-equation-table td{padding-block:9px}
+html body #site .lg-equation-table td:first-child code{min-inline-size:10ch}
+html body #site .lg-equation-table td:last-child code{
+ min-inline-size:6ch;
+ background:var(--ds-selected);
+ color:var(--ds-accent);
+}
+html body #site .lg-case-output code.lg-equation-code{
+ padding:0;
+ background:transparent;
+}
+@media(max-width:360px){
+ html body #site .lg-equation-table td{padding-inline:6px}
+}
