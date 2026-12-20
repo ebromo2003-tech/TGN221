@@ -775,10 +775,10 @@ function equationPractice(){
   `data-value="${value}" aria-pressed="${positive===(value==='positive')}"`,'chip');
  return `<div class="lg-practice-stack t221-equation">
   ${practiceCard('حلّ الحالتين ثم تحقّق بالتعويض',`
-   <div class="calculation lg-practice-equation" dir="ltr">|a + 6| = 3</div>
+   <p class="lg-practice-equation">${lessonExampleValue('|a + 6| = 3','formula')}</p>
    <div class="chips" role="group" aria-label="حالة القيمة المطلقة">${[['positive','الحالة الموجبة'],['negative','الحالة السالبة']].map(choose).join('')}</div>
    <div class="function-output lg-case-output" role="status">
-    ${['داخل القيمة المطلقة','قيمة المجهول','التعويض'].map((label,index)=>`<div><small>${label}</small><code dir="ltr" class="lg-equation-code">${branch[index]}</code></div>`).join('')}
+    ${['داخل القيمة المطلقة','قيمة المجهول','التعويض'].map((label,index)=>`<div><small>${label}</small>${lessonExampleValue(branch[index])}</div>`).join('')}
    </div>`)}
   ${practiceCard('اكتب المعادلة باستخدام SymPy',`
    <p>عرّف الرمز بـ <code dir="ltr">Symbol</code>، ثم اختر أداة المساواة وأداة القيمة المطلقة. تستخدم <code dir="ltr">solve</code> بعد تعريف المعادلة.</p>
@@ -797,13 +797,13 @@ function arraysPractice(){
    <div class="fn-list lg-array-cells" dir="ltr" role="group" aria-label="عناصر المصفوفة بالترتيب">${values.map((value,i)=>button('course-index',`<small>[${i}]</small><strong>${value}</strong>`,`data-value="${i}" aria-label="الفهرس ${i}، القيمة ${value}" aria-pressed="${index===i}"`,'chip')).join('')}</div>
    <label class="field-label lg-index-select">جرّب فهرسًا آخر ${valSelect('array.index','فهرس المصفوفة',['0','1','2','3','4'])}</label>
    <div class="function-output lg-practice-result ${valid?'':'is-index-error'}" role="status">
-    ${valid?`<code dir="ltr">d[${index}] = ${values[index]}</code>`:`<code dir="ltr">IndexError</code><p>الفهرس ${index} خارج المصفوفة. الفهارس غير السالبة المتاحة هي 0 و1 و2.</p>`}
+    ${valid?`${lessonExampleValue(`d[${index}] = ${values[index]}`)}`:`${lessonExampleValue('IndexError','output')}<p>الفهرس ${index} خارج المصفوفة. الفهارس غير السالبة المتاحة هي 0 و1 و2.</p>`}
    </div>
   `)}
   ${practiceCard('اضرب العناصر المتقابلة',`
    ${studioOptions('pair',[['0','الفهرس 0'],['1','الفهرس 1']],String(pair))}
    ${pairedCells(pair)}
-   <div class="function-output lg-practice-result" role="status"><small>حاصل ضرب الزوج المحدّد</small><code dir="ltr">${pair===0?'1 × 2 = 2':'2 × 5 = 10'}</code></div>
+   <div class="function-output lg-practice-result" role="status"><small>حاصل ضرب الزوج المحدّد</small>${lessonExampleValue(pair===0?'1 × 2 = 2':'2 × 5 = 10','formula')}</div>
   `)}
  </div>`;
 }
@@ -815,7 +815,7 @@ function rootsPractice(){
  const response=ordered?'الترتيب صحيح. جذرا المعادلة هما 1 و2.':coefficients.includes('')?'اختر المعاملات الثلاثة أولًا.':learningText('ابدأ بمعامل x²، ثم معامل x بإشارته، ثم الثابت.');
  return `<div class="lg-practice-stack">
   ${practiceCard('انقل المعاملات بالترتيب',`
-   <div class="calculation lg-practice-equation" dir="ltr">x² − 3x + 2 = 0</div>
+   <p class="lg-practice-equation">${lessonExampleValue('x² − 3x + 2 = 0','formula')}</p>
    <div class="t221-coefficients">${controls}</div>
    <pre dir="ltr" class="studio-active">np.roots([${coefficients.map(value=>esc(value||'…')).join(', ')}])</pre>
    ${button('course-coefficients','تحقّق من الترتيب','','button secondary')}
@@ -943,17 +943,21 @@ function learningNavigator(id){
    <span class="lg-step-number" aria-hidden="true">${i+1}</span><span class="studio-stage-full">${label}</span><span class="studio-stage-short" aria-hidden="true">${shortLabels[i]}</span>
   </button>`).join('')}</nav>`;
 }
+function lessonExampleValue(value,kind='code'){
+ const tag={code:'code',formula:'span',output:'samp'}[kind];
+ return `<${tag} class="lg-example-value" data-kind="${kind}" dir="ltr">${esc(value)}</${tag}>`;
+}
 const lessonProofs={
- libraries:[['الاستيراد','from math import sqrt'],['الاستدعاء','sqrt(9)'],['الناتج','3.0']],
- sympy:[['الحالة الموجبة','a + 6 = 3 → a = −3'],['الحالة السالبة','a + 6 = −3 → a = −9'],['مجموعة الحلول','[-9, -3]']],
- arrays:[['الفهرس صفر','1 × 2 = 2'],['الفهرس 1','2 × 5 = 10'],['الناتج','[2, 10]']],
- roots:[['معامل x²','1'],['معامل x','−3'],['الحد الثابت','2']],
- distance:[['الفرق الأفقي','Δx = 5 − 2 = 3'],['الفرق الرأسي','Δy = 6 − 4 = 2'],['طول الوتر','√(3² + 2²) = √13']],
- plotting:[['أداة الرسم','pyplot → plt'],['إضافة العنوان','plt.title("My Plot")'],['عنوان الرسم','My Plot']]
+ libraries:[['الاستيراد','from math import sqrt'],['الاستدعاء','sqrt(9)'],['الناتج','3.0','output']],
+ sympy:[['الحالة الموجبة','a + 6 = 3 → a = −3'],['الحالة السالبة','a + 6 = −3 → a = −9'],['مجموعة الحلول','[-9, -3]','output']],
+ arrays:[['الفهرس صفر','1 × 2 = 2','formula'],['الفهرس 1','2 × 5 = 10','formula'],['الناتج','[2, 10]','output']],
+ roots:[['معامل x²','1','formula'],['معامل x','−3','formula'],['الحد الثابت','2','formula']],
+ distance:[['الفرق الأفقي','Δx = 5 − 2 = 3','formula'],['الفرق الرأسي','Δy = 6 − 4 = 2','formula'],['طول الوتر','√(3² + 2²) = √13','formula']],
+ plotting:[['أداة الرسم','pyplot → plt'],['إضافة العنوان','plt.title("My Plot")'],['عنوان الرسم','My Plot','output']]
 };
 function answerProof(id){
- return `<dl class="lg-answer-proof">${lessonProofs[id].map(([label,value])=>`
-  <div><dt>${learningText(label)}</dt><dd><code dir="ltr"${id==='sympy'?' class="lg-equation-code"':''}>${esc(value)}</code></dd></div>`).join('')}</dl>`;
+ return `<dl class="lg-answer-proof">${lessonProofs[id].map(([label,value,kind])=>`
+  <div><dt>${learningText(label)}</dt><dd>${lessonExampleValue(value,kind)}</dd></div>`).join('')}</dl>`;
 }
 function miniHint(q){
  const open=!!UI.checked['hint.'+q.id];
@@ -1045,26 +1049,36 @@ const lessonEssentials = {
  arrays: {
   lead: 'المصفوفة قيم مرتّبة. الفهرس هو موضع القيمة ويبدأ من صفر. عند ضرب مصفوفتين باستخدام np.multiply نضرب القيم المتقابلة.',
   title: 'اضرب [1, 2] في [2, 5] عنصرًا بعنصر',
-  columns: ['الفهرس', 'العملية', 'الناتج'],
-  rows: [['0', '1 × 2', '2'], ['1', '2 × 5', '10']],
   result: 'مصفوفة الناتج هي [2, 10]. أمّا a[0] فيقرأ أول قيمة من المصفوفة الأصلية a، وهي 1.'
  },
  roots: {
   lead: 'جذر المعادلة هو قيمة تجعل طرفها الأيسر صفرًا. تأخذ np.roots معاملات الحدود مرتّبة من أعلى قوة إلى الثابت.',
   title: 'من المعادلة إلى جذورها',
-  steps: [['اقرأ الحدود بإشاراتها', 'x² - 3x + 2 = 0'], ['مرّر المعاملات بالترتيب', 'np.roots([1, -3, 2])'], ['تحقّق بالتعويض بأحد الجذرين', '2² - 3 × 2 + 2 = 0']],
+  steps: [
+   ['اقرأ المعادلة','ابدأ بمعامل أعلى قوة، ثم معامل x، ثم الحد الثابت.',[['x² − 3x + 2 = 0','formula']]],
+   ['أرسل المعاملات إلى الدالة','انقل الإشارات وضع المعاملات في قائمة بالترتيب نفسه.',[['np.roots([1, -3, 2])','code']]],
+   ['تحقّق من أحد الجذرين','عوّض بالعدد 2 وتحقّق من أن الطرف الأيسر يساوي صفرًا.',[['2² − 3 × 2 + 2 = 0','formula']]]
+  ],
   result: 'الجذران 1 و2. ترتيب ظهورهما في الناتج لا يغيّر الحل.'
  },
  distance: {
   lead: 'المسافة بين نقطتين هي طول الخط المستقيم بينهما. نحسب الفرق الأفقي والفرق الرأسي، ثم نستخدمهما لحساب طول الوتر.',
   title: 'كم تبعد (5, 6) عن (2, 4)؟',
-  steps: [['احسب الفرق في كل اتجاه', 'Δx = 5 - 2 = 3     Δy = 6 - 4 = 2'], ['ربّع الفرقين واجمعهما', '3² + 2² = 13'], ['خذ الجذر لتحصل على المسافة', '√13 ≈ 3.606']],
+  steps: [
+   ['احسب الفرق في كل اتجاه','اطرح الإحداثيين الأفقيين، ثم اطرح الإحداثيين الرأسيين.',[['Δx = 5 − 2 = 3','formula'],['Δy = 6 − 4 = 2','formula']]],
+   ['ربّع الفرقين واجمعهما','بهذه الخطوة تحصل على مربّع المسافة.',[['3² + 2² = 13','formula']]],
+   ['خذ الجذر لتحصل على المسافة','الجذر التربيعي يعطينا طول الخط المستقيم بين النقطتين.',[['√13 ≈ 3.606','formula']]]
+  ],
   result: 'تحسب math.dist(a1, a2) هذه المسافة مباشرة من إحداثيات النقطتين.'
  },
  plotting: {
   lead: 'كل نقطة في الرسم تجمع قيمة x مع قيمة y المقابلة لها. نولّد القيم باستخدام NumPy، ثم نرسم الأزواج باستخدام pyplot.',
   title: 'ارسم العلاقة y = |x + 1|',
-  steps: [['ولّد 50 قيمة متساوية التباعد تشمل الطرفين', 'x = np.linspace(10, 30)'], ['احسب الارتفاع المقابل لكل قيمة', 'que = abs(x + 1)'], ['ارسم القيم الأفقية مقابل ارتفاعاتها', 'plt.plot(x, que)']],
+  steps: [
+   ['جهّز القيم الأفقية','ولّد 50 قيمة متساوية التباعد من 10 إلى 30 مع تضمين الطرفين.',[['x = np.linspace(10, 30)','code']]],
+   ['احسب الارتفاع لكل قيمة','أضف 1 إلى القيمة الأفقية، ثم احسب القيمة المطلقة.',[['que = abs(x + 1)','code']]],
+   ['ارسم الأزواج','مرّر القيم الأفقية وارتفاعاتها إلى دالة الرسم.',[['plt.plot(x, que)','code']]]
+  ],
   result: 'يبدأ الخط عند (10, 11) وينتهي عند (30, 31). تضيف title العنوان، وتُظهر grid الشبكة، وتعرض show الرسم.'
  }
 };
@@ -1073,21 +1087,26 @@ function guideIdea(id) {
  const lesson = lessons.find(item => item.id === id);
  const guide = GUIDES[id];
  const brief = lessonEssentials[id];
- const example = brief.rows
-  ? `<table class="lg-compare${id==='sympy'?' lg-equation-table':''}"><thead><tr>${brief.columns.map(label => `<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
-     <tbody>${brief.rows.map(row => `<tr>${row.map(value => `<td><code dir="ltr"${id==='sympy'?' class="lg-equation-code"':''}>${esc(value)}</code></td>`).join('')}</tr>`).join('')}</tbody></table>`
-  : `<ol class="lg-worked-steps">${brief.steps.map(([label, value]) => `<li><span>${esc(label)}</span><code dir="ltr">${esc(value)}</code></li>`).join('')}</ol>`;
- const terms = guide.concepts.map(term => {
+ const example = id==='arrays'?pairedCells(-1):brief.rows
+  ? `<table class="lg-compare lg-code-comparison" data-example="${id}"><thead><tr>${brief.columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+     <tbody>${brief.rows.map(row=>`<tr>${row.map((value,index)=>`<td ${index===row.length-1?'data-emphasis':''}>${lessonExampleValue(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
+  : `<ol class="lg-worked-steps">${brief.steps.map(([title,explanation,values])=>`
+      <li><div class="lg-step-layout">
+       <div class="lg-step-copy"><strong>${esc(title)}</strong><p>${learningText(explanation)}</p></div>
+       <div class="lg-step-values">${values.map(([value,kind])=>lessonExampleValue(value,kind)).join('')}</div>
+      </div></li>`).join('')}</ol>`;
+ const formulaExamples={sympy:[2],arrays:[2],roots:[0],distance:[0,1,2],plotting:[1]};
+ const terms = guide.concepts.map((term,index) => {
   const rows=term.example.split(/[\n·]/).map(row=>row.trim());
   const hasArabic=/[\u0600-\u06ff]/.test(term.example);
   const reference=hasArabic
    ? `<ul class="lg-example-fragment lg-term-examples">${rows.map(row=>`<li>${learningText(row.replace(' → ',' · '))}</li>`).join('')}</ul>`
-   : `<pre class="lg-example-fragment" dir="ltr"><code>${esc(term.example)}</code></pre>`;
+   : `<pre class="lg-example-fragment" dir="ltr">${lessonExampleValue(term.example,formulaExamples[id]?.includes(index)?'formula':'code')}</pre>`;
   return `<section class="lg-concept"><h3>${learningText(term.term)}</h3><p>${learningText(term.text)}</p>${reference}</section>`;
  }).join('');
  return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title">
   <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(brief.title)}</h2></header>
-  ${id==='arrays'?pairedCells(-1):example}
+  ${example}
   <div class="lg-example-reading"><strong>ما الذي نلاحظه؟</strong><p>${learningText(brief.result)}</p></div>
   ${question(guide.checks[0])}
   <details class="ux-reference lg-concept-reference" id="full-context-${id}"><summary>المصطلحات وشرح المذكرة</summary>
@@ -1111,14 +1130,15 @@ function importExplorer(){
  const note={module:'ابدأ باسم المكتبة ثم اكتب اسم الدالة بعد النقطة.',direct:'استدعِ الدالة باسمها مباشرة.',alias:'استخدم الاسم المختصر np قبل اسم الدالة.'};
  return `${studioOptions('import',modes,mode[0])}
   <div role="status">
-   <div class="studio-flow">${['الاستيراد','الاستدعاء','الناتج'].map((label,i)=>`<div><small>${label}</small><code dir="ltr">${mode[i+2]}</code></div>`).join('')}</div>
+   <dl class="studio-flow">${['الاستيراد','الاستدعاء','الناتج'].map((label,i)=>`<div>
+    <dt>${label}</dt><dd>${lessonExampleValue(mode[i+2],i===2?'output':'code')}</dd></div>`).join('')}</dl>
    <p class="lg-practice-note">${learningText(note[mode[0]])}</p>
   </div>`;
 }
 function rootTrial(){
  const x=Number(v('studio.root','1'));
  return `${studioOptions('root',[['1','1'],['2','2'],['3','3']],String(x))}
-  <div class="function-output lg-practice-result" role="status"><code dir="ltr">${x}² − 3 × ${x} + 2 = ${x*x-3*x+2}</code>
+  <div class="function-output lg-practice-result" role="status">${lessonExampleValue(`${x}² − 3 × ${x} + 2 = ${x*x-3*x+2}`,'formula')}
    <p>${x===3?'الناتج 2، إذن 3 ليست جذرًا.':'الناتج صفر، إذن هذه القيمة جذر للمعادلة.'}</p>
   </div>`;
 }
@@ -1169,7 +1189,7 @@ function guideExample(id){
   </section>
  </div>
  <details class="ux-reference studio-full-code"><summary>عرض الكود الكامل ونسخه</summary>${code(l.code)}</details>
- <details class="ux-reference"><summary>الناتج الكامل وطريقة التحقّق</summary><section class="lg-output"><h3 id="output-title">الناتج المرجعي</h3><pre dir="ltr"><code>${esc(l.output)}</code></pre><p>${learningText(g.result)}</p><h3>كيف أتحقّق؟</h3><p>${learningText(g.verify)}</p>${['plotting','distance'].includes(id)?graphSVG(id):''}</section></details>
+ <details class="ux-reference"><summary>الناتج الكامل وطريقة التحقّق</summary><section class="lg-output"><h3 id="output-title">الناتج المرجعي</h3><pre dir="ltr"><code class="lg-example-value" data-kind="output" dir="ltr">${esc(l.output)}</code></pre><p>${learningText(g.result)}</p><h3>كيف أتحقّق؟</h3><p>${learningText(g.verify)}</p>${['plotting','distance'].includes(id)?graphSVG(id):''}</section></details>
  <details class="ux-reference"><summary>شرح الأسطر من المذكرة</summary><p>${learningText(step.body)}</p><dl class="t221-breakdown">${l.steps.map(([term,text])=>`<div><dt><code dir="auto">${esc(term)}</code></dt><dd>${learningText(text)}</dd></div>`).join('')}</dl></details><p class="lg-simulation-note">محاكاة توضيحية لمثال المذكرة.</p>${question(g.checks[1])}</section>`;
 }
 function distancePractice(){
@@ -1186,7 +1206,7 @@ function distancePractice(){
   <div class="lg-plot-workspace">
    <div>
     <div class="chips lg-distance-tools" role="group" aria-label="اختَر خطوة حساب المسافة">${options.map(([key,name])=>learningButton(name,'distance',`data-value="${key}" aria-pressed="${key===current}"`,'chip')).join('')}</div>
-    <div class="function-output lg-practice-result" role="status"><small>${label}</small><code dir="ltr">${formula}</code><p>${explanation}</p></div>
+    <div class="function-output lg-practice-result" role="status"><small>${label}</small>${lessonExampleValue(formula,'formula')}<p>${explanation}</p></div>
    </div>
    <div class="lg-plot-preview" data-geometry="${current}">${graphSVG('distance',current==='root'||current==='distance')}</div>
   </div>`);

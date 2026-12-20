@@ -323,10 +323,6 @@ html body #toast{font-size:.9375rem;line-height:1.8;border-radius:14px;padding:1
 html body #site .lg-compare{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--ds-surface)}
 html body #site .lg-compare :is(th,td){padding:10px 12px;text-align:start;border-bottom:1px solid var(--ds-border)}
 html body #site .lg-compare th{background:var(--ds-selected);color:var(--ds-ink)}
-html body #site .lg-compare code,html body #site .lg-worked-steps code{display:inline-block;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;font-family:var(--product-code-font);text-align:left}
-html body #site .lg-worked-steps{list-style:decimal;padding-inline-start:2rem}
-html body #site .lg-worked-steps li{padding:8px 4px;border-bottom:1px solid var(--ds-border)}
-html body #site .lg-worked-steps code{display:block;color:var(--ds-accent)}
 html body #site .lg-example-reading{margin-block:16px 24px}
 html body #site [data-learning-part="idea"] .lg-part-head{border:0;padding:0;margin-bottom:12px}
 html body #site .lg-content details summary{cursor:pointer}
@@ -336,9 +332,7 @@ html body #site .lg-content details summary{cursor:pointer}
  html body #site .vf-learning-navigation .lg-position-note{display:none}
  html body #site .vf-learning-navigation{margin-bottom:16px}
 }
-html body #site .lg-worked-steps code{width:fit-content;margin-block:4px;margin-inline:0}
 html body #site .lg-compare :is(td,th){font-size:1rem}
-html body #site .lg-compare td code{font-size:.9375rem;line-height:1.7}
 /* Keep the active instruction, its code and its effect in one reading area. */
 html body #site .studio-active{background:var(--ds-selected);padding:12px 16px;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;border-radius:var(--ds-radius);margin-block:12px}
 html body #site .lg-trace-layout>*,html body #site .lg-trace-explanation{min-width:0}
@@ -532,7 +526,6 @@ html body #site .lg-lesson #learning-part-title:focus-visible{outline:2px solid 
 html body #site .lg-content .lg-example-reading{border:1px solid var(--ds-border);border-inline-start:3px solid var(--ds-accent);border-radius:var(--ds-radius);background:var(--ds-selected);padding:12px 16px}
 html body #site .lg-example-reading strong{color:var(--ds-ink);font-size:.875rem}
 html body #site .lg-example-reading>p{margin:.2rem 0 0}
-html body #site .lg-content .lg-compare code{font-weight:600;text-align:left;overflow-wrap:anywhere}
 html body #site .lg-concept-reference .lg-concepts{padding-block:10px 0}
 html body #site .lg-concept-reference .lg-course-context{padding:12px 0 6px}
 html body #site .lg-concept .lg-term-examples{list-style:none;font-family:var(--product-ui-font);padding-block:10px}
@@ -601,13 +594,6 @@ html body #site .lg-practice-card :is(.studio-flow,.lg-case-output)>div {
  background:var(--ds-page);
 }
 html body #site .lg-practice-card :is(.studio-flow,.lg-case-output,.lg-practice-result) small{font-size:.8125rem;color:var(--ds-muted)}
-html body #site .lg-practice-card :is(.studio-flow,.lg-case-output,.lg-practice-result) code{
- inline-size:fit-content;
- max-inline-size:100%;
- overflow-wrap:anywhere;
- font-size:.9375rem;
- color:var(--ds-ink);
-}
 html body #site .lg-practice-card p.lg-practice-note{margin:0;font-size:.9375rem;color:var(--ds-body)}
 html body #site .lg-practice-fields{
  display:grid;
@@ -638,7 +624,6 @@ html body #site .lg-practice-card .lg-practice-code {
  overflow-wrap:anywhere;
 }
 html body #site .lg-practice-code select{inline-size:auto;min-inline-size:4.75rem;max-inline-size:100%;flex:0 1 auto}
-html body #site .lg-practice-equation{inline-size:fit-content;max-inline-size:100%;margin:0 0 12px;padding:8px 14px;background:var(--ds-page);border-radius:var(--ds-radius)}
 html body #site .lg-practice-card .lg-case-output {
  display:grid;
  grid-template-columns:repeat(3,minmax(0,1fr));
@@ -777,7 +762,6 @@ html body #site :is(.lg-recap-grid,.lg-answer-proof,.lg-mistake-pair)>div{
 html body #site .lg-recap-grid dt{color:var(--ds-ink);font-weight:700}
 html body #site :is(.lg-answer-proof,.lg-mistake-pair) dt{color:var(--ds-muted);font-size:.875rem}
 html body #site :is(.lg-recap-grid,.lg-answer-proof,.lg-mistake-pair) dd{margin:4px 0 0;overflow-wrap:anywhere}
-html body #site .lg-answer-proof code{display:inline-block;color:var(--ds-ink);font:600 .9rem/1.8 var(--product-code-font)}
 html body #site .lg-mistake-pair>div:last-child{background:var(--ds-selected)}
 html body #site .lg-mistake-pair pre{
  margin:0;
@@ -797,38 +781,73 @@ html body #site .lg-exam-bridge li+li{margin-block-start:6px}
  html body #site .lg-answer-proof dd{margin:0}
 }
 
-/* Keep the symbols, signs and result readable in the absolute-value examples. */
-html body #site .lg-content code.lg-equation-code{
+/* Give prose, Python and mathematical notation distinct, consistent treatments. */
+html body #site .lg-content .lg-example-value{
  display:inline-block;
  box-sizing:border-box;
  max-inline-size:100%;
- padding:5px 10px;
+ padding:4px 9px;
  border-radius:8px;
  background:var(--ds-page);
  color:var(--ds-ink);
- font-family:var(--product-code-font);
- font-size:clamp(1rem,1.4vw,1.25rem);
+ font-size:clamp(1rem,1.32vw,1.2rem);
  font-weight:600;
  font-variant-numeric:tabular-nums;
  line-height:1.55;
- letter-spacing:.015em;
  text-align:left;
  unicode-bidi:isolate;
  white-space:pre-wrap;
- overflow-wrap:normal;
+ overflow-wrap:anywhere;
 }
-html body #site .lg-equation-table :is(th,td){text-align:center}
-html body #site .lg-equation-table td{padding-block:9px}
-html body #site .lg-equation-table td:first-child code{min-inline-size:10ch}
-html body #site .lg-equation-table td:last-child code{
- min-inline-size:6ch;
+html body #site .lg-content .lg-example-value:is(code,samp){
+ font-family:var(--product-code-font);
+ letter-spacing:.01em;
+}
+html body #site .lg-content .lg-example-value[data-kind=formula]{
+ font-family:var(--product-ui-font);
+ font-weight:500;
+}
+html body #site .lg-content .lg-example-value[data-kind=output],
+html body #site .lg-code-comparison [data-emphasis] .lg-example-value{
  background:var(--ds-selected);
  color:var(--ds-accent);
 }
-html body #site .lg-case-output code.lg-equation-code{
- padding:0;
- background:transparent;
+html body #site .lg-code-comparison :is(th,td){text-align:center}
+html body #site .lg-code-comparison td{padding:9px 8px}
+html body #site .lg-code-comparison[data-example=sympy] td:first-child .lg-example-value{min-inline-size:10ch}
+html body #site .lg-code-comparison[data-example=sympy] td:last-child .lg-example-value{min-inline-size:6ch}
+html body #site .studio-array :is(td,th){font-family:var(--product-code-font);font-variant-numeric:tabular-nums}
+html body #site .lg-worked-steps{margin:0;padding-inline-start:1.45rem;list-style:decimal outside}
+html body #site .lg-worked-steps>li{padding:12px 4px;border-block-end:1px solid var(--ds-border)}
+html body #site .lg-worked-steps>li:first-child{padding-block-start:0}
+html body #site .lg-worked-steps>li::marker{color:var(--ds-accent);font-weight:700}
+html body #site .lg-step-layout{
+ display:grid;
+ grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
+ align-items:start;
+ gap:8px 20px;
 }
-@media(max-width:360px){
- html body #site .lg-equation-table td{padding-inline:6px}
+html body #site .lg-step-copy strong{color:var(--ds-ink);font-size:1.0625rem}
+html body #site .lg-step-copy p{margin:2px 0 0;color:var(--ds-body)}
+html body #site .lg-step-values{display:flex;flex-wrap:wrap;gap:5px;align-content:start}
+html body #site .lg-step-values .lg-example-value{background:var(--ds-surface);border:1px solid var(--ds-border)}
+html body #site .lg-step-values [data-kind=code]{inline-size:100%}
+html body #site .lg-practice-card .studio-flow{margin:0}
+html body #site .lg-practice-card .studio-flow dt{color:var(--ds-muted);font-size:.875rem}
+html body #site .lg-practice-card .studio-flow dd{margin:0;min-inline-size:0}
+html body #site .lg-practice-card :is(.studio-flow,.lg-case-output) .lg-example-value{padding:0;background:transparent}
+html body #site .lg-practice-card .studio-flow [data-kind=output]{color:var(--ds-accent)}
+html body #site .lg-practice-card .studio-flow>div:last-child{background:var(--ds-selected)}
+html body #site .lg-practice-card .lg-practice-equation{margin:0 0 12px}
+html body #site .lg-practice-result>.lg-example-value{inline-size:fit-content;padding:0;background:transparent}
+html body #site .lg-answer-proof .lg-example-value,html body #site .lg-output pre .lg-example-value{padding:0;background:transparent}
+@media(max-width:700px){
+ html body #site .lg-step-layout{grid-template-columns:minmax(0,1fr)}
+ html body #site .lg-code-comparison[data-example=libraries] th:first-child{inline-size:52%}
 }
+
+@media(max-width:390px){
+ html body #site .lg-code-comparison td{padding-inline:4px}
+ html body #site .lg-code-comparison .lg-example-value{padding-inline:5px}
+}
+html body #site .lg-concept .lg-example-fragment .lg-example-value{padding:0;background:transparent}
