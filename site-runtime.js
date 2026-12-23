@@ -723,36 +723,57 @@ function fieldAnswers(q,answer,mode='review',checked=false){const a=E.parts(q,an
  if(q.template)return `<div class="completion-code t221-completion" dir="ltr">${q.template.split(/(\{\{\w+\}\})/g).map(part=>{const match=/^\{\{(\w+)\}\}$/.exec(part);if(!match)return esc(part);return makeField(q.fields.find(f=>f.key===match[1]));}).join('')}</div>`;
  return `<div class="t221-fields">${q.fields.map(f=>`<label class="field-label"><span>${esc(f.label)}</span>${makeField(f)}</label>`).join('')}</div>`;
 }
-function checkedExplanation(q,a){const all=E.parts(q,a);return `<div class="t221-field-feedback">${q.fields.map(f=>`<p><strong>${E.fieldCorrect(q,f,all[f.key],all)?'✓':'✕'} ${esc(f.label)}</strong><code dir="ltr">${esc(f.answer)}</code></p>`).join('')}</div><p>${esc(q.explanation)}</p>${q.fix?code(q.fix):q.template?code(q.code):''}`;}
 const inheritedQuestion=question;
-question=function(q){if(!q.fields)return inheritedQuestion(q);const a=UI.answers[q.id]||'',checked=!!UI.checked[q.id],ok=correct(q,a);return `<div class="practice-question" data-question="${q.id}"><h3>${esc(q.prompt)}</h3>${!q.template&&q.code?code(q.code):''}${fieldAnswers(q,a,'review',checked)}<p class="nb-answer-instruction">${checked?'درجتك التدريبية: '+E.earned(q,a).toFixed(2).replace(/\.00$/,'')+' / '+q.marks:'أكمل جميع الحقول، ثم تحقّق من الإجابة.'}</p><div class="actions">${!checked?button('course-check','تحقّق من الإجابة',`data-qid="${q.id}" ${!isAnswered(q,a)?'disabled':''}`):button('course-retry','جرّب مرة ثانية',`data-qid="${q.id}"`,'button secondary')}</div>${checked?feedback(ok,esc(q.explanation))+checkedExplanation(q,a):''}</div>`;};
+question=function(q){
+ if(!q.fields)return inheritedQuestion(q);
+ const a=UI.answers[q.id]||'',checked=!!UI.checked[q.id];
+ return `<div class="practice-question" data-question="${q.id}">
+  <h3>${esc(q.prompt)}</h3>${!q.template&&q.code?code(q.code):''}${fieldAnswers(q,a,'review',checked)}
+  <p class="nb-answer-instruction">${checked?'درجتك التدريبية: '+E.earned(q,a).toFixed(2).replace(/\.00$/,'')+' / '+q.marks:'أكمل جميع الحقول، ثم تحقّق منها.'}</p>
+  <div class="actions">${checked?button('course-retry',exerciseCopy.retry,`data-qid="${q.id}"`,'button secondary'):button('course-check',exerciseCopy.check,`data-qid="${q.id}"`)}</div>
+ </div>`;
+};
 function graphSVG(kind,showCaption=true){const distance=kind==='distance';const lines=Array.from({length:7},(_,i)=>`<path d="M${50+i*42} 25V280M50 ${280-i*38}H320"/>`).join('');
 return `<figure class="t221-graph"><svg viewBox="0 0 380 330" role="img" aria-label="${distance?'النقطتان A(5,6) وB(2,4)، والضلعان الأفقي والرأسي والوتر بينهما':'My Plot: y = |x + 1| من x=10 إلى30، خط من (10,11) إلى(30,31)'}" dir="ltr"><g class="t221-grid">${lines}</g><path class="t221-axis" d="M50 20V280H340"/><text x="344" y="287">x</text><text x="34" y="20">y</text>${distance?`<path class="t221-dashed horizontal" d="M134 128H260"/><path class="t221-dashed vertical" d="M260 128V52"/><path class="t221-line" d="M134 128L260 52"/><circle cx="134" cy="128" r="5"/><circle cx="260" cy="52" r="5"/><text x="118" y="155">B(2,4)</text><text x="241" y="39">A(5,6)</text><text x="175" y="120">Δx = 3</text><text x="270" y="95">Δy = 2</text>${Array.from({length:7},(_,i)=>`<text x="${47+i*42}" y="301">${i}</text><text x="29" y="${285-i*38}">${i}</text>`).join('')}`:`<path class="t221-line" d="M50 267L302 27"/><g class="t221-endpoints"><text x="60" y="268">(10, 11)</text><text x="228" y="32">(30, 31)</text></g><text x="155" y="17">My Plot</text>${[10,15,20,25,30].map((n,i)=>`<text x="${42+i*63}" y="302">${n}</text>`).join('')}<text x="13" y="272">11</text><text x="13" y="151">21</text><text x="13" y="32">31</text>`}</svg>${showCaption?`<figcaption dir="ltr">${distance?'d = √(3² + 2²) = √13 ≈ 3.606':'y = |x + 1| · x ∈ [10, 30]'}</figcaption>`:''}</figure>`;}
-function practiceCard(title,body){
- return `<section class="lg-practice-card"><h3>${learningText(title)}</h3>${body}</section>`;
+function practiceCard(title,body,id=''){
+ return `<section class="lg-practice-card ${id?'lg-builder-question':''}" ${id?`data-question="${id}"`:''}>
+  <h3 ${id?'tabindex="-1"':''}>${learningText(title)}</h3>${body}</section>`;
+}
+function builderFeedback(id,{complete,ok,hint,explanation,answer,nextId}){
+ const checked=UI.checked[id]&&complete;
+ if(!checked)return exerciseValidation(id)+`<div class="actions">${button(id,exerciseCopy.check,'data-builder-check','button secondary')}</div>`;
+ const next=button('feedback-next',exerciseCopy.next,`data-feedback-next="${nextId}"`);
+ const retry=button('course-builder-retry',ok?'أعد السؤال':exerciseCopy.retry,`data-builder-retry data-check="${id}"`,ok?'text-button':'button secondary');
+ return exerciseNotice(id,ok,ok?explanation:hint)+
+  `<div class="actions lg-feedback-actions">${ok?next:''}${retry}</div>`+
+  (ok?'':exerciseDisclosure(id,exerciseSolution(answer,explanation),next));
 }
 function matchLibraries(){
  const fields=[
-  ['symbol','حلّ المعادلات الرمزية','sympy'],
-  ['array','إنشاء المصفوفات وضرب عناصرها','numpy'],
-  ['plot','الرسم وتنسيق المحاور','matplotlib.pyplot'],
-  ['distance','حساب المسافة بين نقطتين','math']
+  ['symbol','حلّ المعادلات الرمزية','sympy','ابحث عن المكتبة التي تعرّف رمزًا مجهولًا وتبني معادلةً لحلّه.'],
+  ['array','إنشاء المصفوفات وضرب عناصرها','numpy','راجع المكتبة التي تنشئ مصفوفة وتضرب كل عنصر في نظيره.'],
+  ['plot','الرسم وتنسيق المحاور','matplotlib.pyplot','اختر المكتبة التي تحتوي على أوامر الرسم والعنوان والشبكة.'],
+  ['distance','حساب المسافة بين نقطتين','math','تذكّر المكتبة القياسية التي استخدمتها مع دالّة dist.']
  ];
  const options=['math','numpy','sympy','matplotlib.pyplot'];
- const checked=UI.checked['course-match'];
  const completed=fields.every(([key])=>v('match.'+key));
- const correctCount=fields.filter(([key,,expected])=>v('match.'+key)===expected).length;
+ const checked=UI.checked['course-match']&&completed;
+ const firstWrong=fields.find(([key,,expected])=>v('match.'+key)!==expected);
  const controls=fields.map(([key,label,expected])=>{
   const chosen=v('match.'+key),ok=chosen===expected;
   const state=!chosen?'اختر مكتبة':ok?'مطابقة صحيحة':'راجِع الاختيار';
   return `<label class="field-label"><span>${esc(label)}</span>${valSelect('match.'+key,label,options)}
    ${checked?`<small class="lg-field-result ${ok?'is-correct':'needs-review'}">${state}</small>`:''}</label>`;
  }).join('');
- const result=!completed?'اختر مكتبة لكل مهمة، ثم تحقّق.':correctCount===fields.length
-  ?'ربطت كل مهمة بالمكتبة المناسبة.':`أجبت بشكل صحيح عن ${correctCount} من ${fields.length}. راجِع الاختيارات المشار إليها ثم تحقّق مرة أخرى.`;
+ const review={
+  complete:completed,ok:!firstWrong,hint:firstWrong?.[3],
+  explanation:'تطابق المكتبات بالترتيب مهام الحل الرمزي، وحسابات المصفوفات، والرسم، وحساب المسافة.',
+  answer:`<dl class="lg-solution-fields">${fields.map(([,label,name])=>`<div><dt>${esc(label)}</dt><dd><code dir="ltr">${esc(name)}</code></dd></div>`).join('')}</dl>`,
+  nextId:'course-import'
+ };
  return practiceCard('اختر المكتبة المناسبة',`
   <div class="lg-practice-fields">${controls}</div>
-  ${button('course-match','تحقّق من الربط','','button secondary')}${checked?feedback(correctCount===fields.length,result):''}`);
+  ${builderFeedback('course-match',review)}`,'course-match');
 }
 function libraryPractice(){
  const word=v('import.word');
@@ -762,9 +783,12 @@ function libraryPractice(){
   ${practiceCard('أكمل جملة الاستيراد',`
    <p>اختر الكلمة التي تستورد <code dir="ltr">sqrt</code> مباشرة.</p>
    <div class="completion-code lg-practice-code" dir="ltr">${valSelect('import.word','كلمة الاستيراد',['from','import','as'])}<code>math import sqrt</code></div>
-   ${button('course-import','تحقّق من الاستيراد','','button secondary')}
-   ${UI.checked['course-import']?feedback(word==='from',word==='from'?learningText('يمكنك الآن استدعاء sqrt(9) مباشرة.'):word?'عند استيراد دالة من مكتبة، يبدأ السطر بالكلمة التي تحدّد مصدرها.':'اختر كلمة الاستيراد أولًا.') :''}
-  `)}
+   ${builderFeedback('course-import',{
+    complete:!!word,ok:word==='from',hint:word==='as'?'حدّد هل المطلوب تسمية المكتبة أم تحديد مصدر الدالة.':'ابحث عن الكلمة التي تضع مصدر الدالة قبل import.',
+    explanation:'تحدّد from مصدر الدالة، ثم تتيح لك استدعاء sqrt(9) باسمها.',
+    answer:'<code dir="ltr">from math import sqrt</code>',nextId:'guided-libraries-2'
+   })}
+  `,'course-import')}
  </div>`;
 }
 function equationPractice(){
@@ -783,9 +807,12 @@ function equationPractice(){
   ${practiceCard('اكتب المعادلة باستخدام SymPy',`
    <p>عرّف الرمز بـ <code dir="ltr">Symbol</code>، ثم اختر أداة المساواة وأداة القيمة المطلقة. تستخدم <code dir="ltr">solve</code> بعد تعريف المعادلة.</p>
    <div class="completion-code lg-practice-code" dir="ltr">${valSelect('eq.function','تعريف المعادلة',['Eq','Symbol','solve'])}<code>(</code>${valSelect('eq.absolute','القيمة المطلقة',['abs','sqrt','sum'])}<code>(a + 6), 3)</code></div>
-   ${button('course-eq','تحقّق من المعادلة','','button secondary')}
-   ${UI.checked['course-eq']?feedback(ok,ok?'عرّفت المساواة وحافظت على القيمة المطلقة.':!eq||!absolute?'اختر أداة في كل حقل، ثم تحقّق.':eq!=='Eq'?learningText('تحتاج هنا إلى Eq لتعريف المساواة بين الطرفين.'):learningText('أحط a + 6 بالدالة abs حتى تبقى القيمة المطلقة جزءًا من المعادلة.')):''}
-  `)}
+   ${builderFeedback('course-eq',{
+    complete:!!(eq&&absolute),ok,hint:eq!=='Eq'?'اختر الأداة التي تربط الطرفين بالمساواة قبل أن تطلب الحل.':'راجع الدالة التي تحوّل الإشارتين الموجبة والسالبة إلى البعد نفسه عن الصفر.',
+    explanation:'تربط Eq طرفَي المعادلة، وتحسب abs القيمة المطلقة للتعبير a + 6.',
+    answer:'<code dir="ltr">Eq(abs(a + 6), 3)</code>',nextId:'guided-sympy-2'
+   })}
+  `,'course-eq')}
  </div>`;
 }
 function arraysPractice(){
@@ -812,15 +839,19 @@ function rootsPractice(){
  const coefficients=labels.map(([key])=>v('coef.'+key));
  const ordered=coefficients.join(', ')==='1, -3, 2';
  const controls=labels.map(([key,label])=>`<label>${learningText(label)}${valSelect('coef.'+key,label,['1','-3','2'])}</label>`).join('');
- const response=ordered?'الترتيب صحيح. جذرا المعادلة هما 1 و2.':coefficients.includes('')?'اختر المعاملات الثلاثة أولًا.':learningText('ابدأ بمعامل x²، ثم معامل x بإشارته، ثم الثابت.');
+ const firstWrong=coefficients.findIndex((value,index)=>value!==['1','-3','2'][index]);
+ const hints=['اقرأ معامل x² حتى عندما يكون العدد 1 غير مكتوب.','اقرأ العدد أمام x واحتفظ بإشارته السالبة.','حدّد الحدّ الذي لا يحتوي على x وضعه أخيرًا.'];
  return `<div class="lg-practice-stack">
   ${practiceCard('انقل المعاملات بالترتيب',`
    <p class="lg-practice-equation">${lessonExampleValue('x² − 3x + 2 = 0','formula')}</p>
    <div class="t221-coefficients">${controls}</div>
    <pre dir="ltr" class="studio-active">np.roots([${coefficients.map(value=>esc(value||'…')).join(', ')}])</pre>
-   ${button('course-coefficients','تحقّق من الترتيب','','button secondary')}
-   ${UI.checked['course-coefficients']?feedback(ordered,response):''}
-  `)}
+   ${builderFeedback('course-coefficients',{
+    complete:coefficients.every(Boolean),ok:ordered,hint:hints[firstWrong],
+    explanation:'تبدأ القائمة بمعامل x²، ثم معامل x بإشارته، ثم الثابت.',
+    answer:'<code dir="ltr">[1, -3, 2]</code>',nextId:'guided-roots-2'
+   })}
+  `,'course-coefficients')}
   ${practiceCard('هل الناتج صفر عند التعويض؟',`
    ${rootTrial()}
    <details class="ux-reference"><summary>ماذا يحدث إذا تغيّرت إشارة المعامل الأوسط؟</summary>
@@ -860,12 +891,37 @@ function lessonInteraction(id){
  return {libraries:libraryPractice,sympy:equationPractice,arrays:arraysPractice,roots:rootsPractice,distance:distancePractice,plotting:plotPractice}[id]();
 }
 lessonView=function(id){const index=lessons.findIndex(l=>l.id===id);if(index<0)return catalogView();const l=lessons[index],check=lessonChecks[id],done=P.completed.includes(id),passed=UI.checked[check.id]&&correct(check,UI.answers[check.id]);if(UX.route!==path){UX.step=experience.lessons[id]?.step??0;UX.route=path;}experienceMarkLesson();const next=lessons[index+1],previous=lessons[index-1];return `<div class="container lesson-layout"><aside class="lesson-sidebar"><a class="text-button px-catalog-return" href="#/learn/">العودة إلى الفهرس ←</a><div class="sidebar-title">في هذه المذكرة</div>${lessons.map((x,i)=>`<a class="sidebar-lesson ${x.id===id?'active':''}" href="#/learn/${x.id}/" ${x.id===id?'aria-current="page"':''}><span>${P.completed.includes(x.id)?'✓':i+1}</span>${x.title}</a>`).join('')}${tip('أنشطة توضيحية محسوبة في المتصفح. لا يجري تشغيل Python.')}</aside><article class="lesson-main">${pageHeading('الوحدة 0'+(index+1)+' / '+l.en,l.title,l.description)}<nav class="ux-stepper" aria-label="خطوات الدرس"><span>افهم ← لاحظ ← جرّب ← تحقّق</span><div>${['جرّب الفكرة','تأكّد من فهمك'].map((label,i)=>`<button data-ux="lesson-step" data-step="${i}" aria-current="${UX.step===i?'step':'false'}">${i+1} · ${label}</button>`).join('')}</div></nav><section class="panel activity-panel lesson-tool" ${UX.step!==0?'hidden':''}><div class="panel-heading"><span class="number-badge">01</span><div><small>هدف الوحدة</small><h2>${l.objective}</h2></div></div><p>${l.intro}</p>${lessonInteraction(id)}<h3>مثال المذكرة</h3>${code(l.code)}<div class="function-output" dir="ltr"><small dir="rtl">الناتج المرجعي</small><pre>${esc(l.output)}</pre></div><details class="ux-reference" id="breakdown-${id}"><summary>افهم الكود، سطرًا سطرًا</summary><dl class="t221-breakdown">${l.steps.map(([term,explanation])=>`<div><dt><code dir="auto">${esc(term)}</code></dt><dd>${esc(explanation)}</dd></div>`).join('')}</dl></details>${tip(l.takeaway)}<div class="ux-next"><span>الخطوة التالية: سؤال لتثبيت الفكرة</span><button class="button" data-ux="lesson-step" data-step="1">تأكّد من فهمك ←</button></div></section><section class="panel activity-panel" ${UX.step!==1?'hidden':''}><div class="panel-heading"><span class="number-badge teal">02</span><div><small>تدريب داعم · ليس فقرة من الامتحان</small><h2>تأكّد من فهمك</h2></div></div>${question(check)}</section><div class="lesson-complete panel" ${UX.step!==1?'hidden':''}><div><h3>${done?'أتممت هذا الدرس، أحسنت!':'خطوة جديدة نحو الإتقان'}</h3><p>${done?'يمكنك الرجوع للمراجعة في أي وقت.':'أجب إجابة صحيحة، ثم ثبّت إكمال الوحدة.'}</p></div>${done?link(next?'/learn/'+next.id+'/':'/exam/',next?'الدرس التالي':'طبّق على الامتحان','button'):button('complete-lesson','أكملت الدرس',`data-id="${id}" ${!passed?'disabled':''}`)}</div><details class="reference-page panel" id="lesson-reference" ${UX.step!==1?'hidden':''}><summary><span>صفحة ${l.page} من المذكرة الأصلية</span><small>مرجع بصري يتضمّن الشرح والحلول</small></summary><div>${image('/references/pages/'+id+'.webp','صفحة '+l.page+'، '+l.title)}</div></details><div class="page-bottom-actions">${previous?link('/learn/'+previous.id+'/','الوحدة السابقة','button secondary'):link('/learn/','الفهرس','button secondary')}${next?link('/learn/'+next.id+'/','الوحدة التالية','button secondary'):link('/exam/','ورقة الأسئلة','button secondary')}</div></article></div>`;};
-guidedExamWorkspace=function(){const index=Math.max(0,Math.min(3,UI.exam||0)),g=originalGroups[index],items=DATA.pastQuestions.filter(q=>q.group===index+1),part=Math.max(0,Math.min(items.length-1,Number(v('past.part.'+index,'0'))||0)),q=items[part],done=DATA.pastQuestions.filter(x=>UI.checked[x.id]&&correct(x,UI.answers[x.id])).length;return `<div class="container page-content">${pageHeading('المرحلة 02 / مساحة للتفكير','حل الامتحان السابق','أربعة أسئلة رئيسية · جميع فقرات المذكرة · 40 درجة')}<div class="source-note"><span>${done} من22 فقرة متقنة · الصفحات7–13</span>${button('source-dialog','عرض المصدر','','text-button')}</div><div class="exam-tabs" role="group" aria-label="اختر سؤالًا">${originalGroups.map((x,i)=>button('exam-tab',`<span>0${i+1}</span>${x.title}<small>${x.marks} درجات</small>`,`data-index="${i}" aria-pressed="${index===i}"`,index===i?'selected':'')).join('')}</div><div class="original-layout"><aside class="question-instructions panel"><span class="eyebrow">السؤال ${index+1} / 4</span><h2>${g.title}</h2><span class="pill">${g.marks} درجات</span><p>${esc(g.statement)}</p>${tip('فقرات من مذكرة المراجعة. اختر إجابتك أولًا؛ يظهر الشرح بعد التحقّق.')} ${index===1?`<details id="marking-note"><summary>كيف توزّعت درجات التدريب؟</summary><p>${esc(DATA.markingNote)}</p></details>`:''}</aside><section class="panel activity-panel question-specific"><div class="part-navigation"><div><span class="ed-label">الفقرة ${part+1} من${items.length}</span><span>المذكرة · ص${q.page} · ${q.marks} ${q.marks===1?'درجة':'درجات'}</span></div><div role="group" aria-label="اختر فقرة">${items.map((x,i)=>button('course-part',(i+1)+(UI.checked[x.id]?(correct(x,UI.answers[x.id])?' ✓':' ↻'):''),`data-group="${index}" data-index="${i}" aria-pressed="${i===part}"`,i===part?'active':'')).join('')}</div></div>${question(q)}<div class="part-actions">${button('course-part','الفقرة السابقة',`data-group="${index}" data-index="${part-1}" ${part===0?'disabled':''}`,'button secondary')}${button('course-part','الفقرة التالية',`data-group="${index}" data-index="${part+1}" ${part===items.length-1?'disabled':''}`,'button secondary')}</div></section></div><div class="page-bottom-actions">${button('exam-prev','السؤال السابق',index===0?'disabled':'','button secondary')}${index<3?button('exam-next','السؤال التالي'):link('/mock-exam/','انتقل للاختبار التجريبي','button')}</div></div>`;};
+guidedExamWorkspace=function(){const index=Math.max(0,Math.min(3,UI.exam||0)),g=originalGroups[index],items=DATA.pastQuestions.filter(q=>q.group===index+1),part=Math.max(0,Math.min(items.length-1,Number(v('past.part.'+index,'0'))||0)),q=items[part],done=DATA.pastQuestions.filter(x=>UI.checked[x.id]&&correct(x,UI.answers[x.id])).length;return `<div class="container page-content">${pageHeading('المرحلة 02 / مساحة للتفكير','حل الامتحان السابق','أربعة أسئلة رئيسية · جميع فقرات المذكرة · 40 درجة')}<div class="source-note"><span>${done} من22 فقرة متقنة · الصفحات7–13</span>${button('source-dialog','عرض المصدر','','text-button')}</div><div class="exam-tabs" role="group" aria-label="اختر سؤالًا">${originalGroups.map((x,i)=>button('exam-tab',`<span>0${i+1}</span>${x.title}<small>${x.marks} درجات</small>`,`data-index="${i}" aria-pressed="${index===i}"`,index===i?'selected':'')).join('')}</div><div class="original-layout"><aside class="question-instructions panel"><span class="eyebrow">السؤال ${index+1} / 4</span><h2>${g.title}</h2><span class="pill">${g.marks} درجات</span><p>${esc(g.statement)}</p>${tip('فقرات من مذكرة المراجعة. اختر إجابتك أولًا؛ يظهر الشرح بعد التحقّق.')} ${index===1?`<details id="marking-note"><summary>كيف توزّعت درجات التدريب؟</summary><p>${esc(DATA.markingNote)}</p></details>`:''}</aside><section class="panel activity-panel question-specific"><div class="part-navigation"><div><span class="ed-label">الفقرة ${part+1} من${items.length}</span><span>المذكرة · ص${q.page} · ${q.marks} ${q.marks===1?'درجة':'درجات'}</span></div><div role="group" aria-label="اختر فقرة">${items.map((x,i)=>button('course-part',(i+1)+(UI.checked[x.id]?(correct(x,UI.answers[x.id])?' ✓':' ↻'):''),`data-group="${index}" data-index="${i}" aria-pressed="${i===part}"`,i===part?'active':'')).join('')}</div></div>${question(q)}<div class="part-actions">${button('course-part','الفقرة السابقة',`data-group="${index}" data-index="${part-1}" ${part===0?'disabled':''}`,'button secondary')}${button('course-part','الفقرة التالية',`data-group="${index}" data-index="${part+1}" ${part===items.length-1?'disabled':''}`,'button secondary')}</div></section></div><div class="page-bottom-actions">${button('exam-prev','المجموعة السابقة',index===0?'disabled':'','button secondary')}${index<3?button('exam-next','المجموعة التالية'):link('/mock-exam/','انتقل للاختبار التجريبي','button')}</div></div>`;};
 const inheritedMock=mockView;
 mockView=function(){if(!P.draft)return `<div class="container page-content"><div class="mock-intro ux-mock-intro"><span class="eyebrow">المرحلة 03 / اختبر جاهزيتك</span><h1>الاختبار التجريبي</h1><p>تدرّب على الامتحان السابق · 22 فقرة · 40 درجة</p><p class="ux-subtle">ثماني فقرات اختيار، وأربعة برامج، وسبعة أخطاء، وثلاث مهام للمعادلات.</p>${button('start-exam','ابدأ الاختبار')}${examInstructions()}<details id="mock-marking"><summary>توزيع الدرجات</summary><p>8 + 13 + 14 + 5 = 40</p><p>${esc(DATA.markingNote)}</p></details></div></div>`;
  const d=P.draft,qs=draftQuestions(),q=qs[d.index];if(q.options)return inheritedMock();
  const answered=qs.filter(q=>isAnswered(q,d.answers[q.id])).length;return `<div class="container page-content"><div class="assessment-heading"><div><span class="eyebrow">تدريب على فقرات المذكرة</span><h1>اختبار جاهزيتك</h1></div>${button('restart-exam-dialog','بدء اختبار جديد','','text-button')}</div><div class="exam-progress-row"><span>الفقرة ${d.index+1} من${qs.length}</span>${progress(answered/qs.length*100,'تقدّم الاختبار')}<span>${answered} إجابات مكتملة</span></div><div class="assessment-mobile-actions">${button('mock-map-dialog','خريطة الأسئلة','','button secondary')}${button('submit-dialog','مراجعة وتسليم')}</div><div class="assessment-layout"><aside class="panel question-navigator"><h3>خريطة الأسئلة</h3>${questionMapButtons()}${button('submit-dialog','مراجعة وتسليم')}<small>${storageError?'الحفظ غير متاح':'تُحفظ إجاباتك تلقائيًا'}</small></aside><section class="panel assessment-question"><div class="question-meta"><span class="pill">${topicLabels[q.topic]}</span><span>${q.marks} درجات</span>${button('flag',d.flags.includes(q.id)?'للمراجعة':'علّم للمراجعة',`aria-pressed="${d.flags.includes(q.id)}"`,'text-button flag-button')}</div><h2>${esc(q.prompt)}</h2>${!q.template&&q.code?code(q.code):''}${fieldAnswers(q,d.answers[q.id],'mock')}<p class="nb-draft-status" role="status">${storageError?'تُحفظ الإجابة في هذه الجلسة فقط.':'يمكنك تعديل إجاباتك حتى التسليم. الحلول تظهر بعد التسليم.'}</p><div class="page-bottom-actions">${button('mock-prev','السابق',d.index===0?'disabled':'','button secondary')}${d.index<qs.length-1?button('mock-next','التالي'):button('submit-dialog','مراجعة وتسليم')}</div></section></div></div>`;};
-reviewDetails=function(a,qs){const filter=UI.reviewFilter||'wrong',wrong=qs.filter(q=>!correct(q,a.answers[q.id])),shown=filter==='all'?qs:wrong;return `<section class="results-review"><div class="review-filter">${button('review-filter',`غير المكتملة (${wrong.length})`,`data-filter="wrong" aria-pressed="${filter==='wrong'}"`,'chip')}${button('review-filter',`كل الإجابات (${qs.length})`,`data-filter="all" aria-pressed="${filter==='all'}"`,'chip')}</div>${shown.map(q=>`<details class="review-detail ${correct(q,a.answers[q.id])?'correct':'needs-review'}" id="review-${q.id}"><summary><span>${qs.indexOf(q)+1} / ${topicLabels[q.topic]}</span><strong>${E.earned(q,a.answers[q.id]).toFixed(2).replace(/\.00$/,'')} / ${q.marks}</strong></summary><div><h3>${esc(q.prompt)}</h3>${q.code?code(q.code):''}<div class="answer-comparison"><p>إجابتك<pre dir="auto">${esc(E.display(q,a.answers[q.id]))}</pre></p><p>الحل المرجعي<pre dir="auto">${esc(E.display(q,q.answer))}</pre></p></div><p>${esc(q.explanation)}</p>${link('/learn/'+q.topic+'/','راجع الفكرة')}</div></details>`).join('')}${!shown.length?'<p class="no-review-errors">كل إجاباتك صحيحة.</p>':''}</section>`;};
+reviewDetails=function(a,qs){
+ const filter=UI.reviewFilter||'wrong';
+ const wrong=qs.filter(q=>!correct(q,a.answers[q.id]));
+ const shown=filter==='all'?qs:wrong;
+ const reviews=shown.map((q,index)=>{
+  const next=shown[index+1];
+  return `<details class="review-detail ${correct(q,a.answers[q.id])?'correct':'needs-review'}" id="review-${q.id}">
+   <summary><span>${qs.indexOf(q)+1} / ${topicLabels[q.topic]} · ${exerciseCopy.solution}</span>
+    <strong>${E.earned(q,a.answers[q.id]).toFixed(2).replace(/\.00$/,'')} / ${q.marks}</strong>
+   </summary>
+   <div><h3>${learningText(q.prompt)}</h3>
+    ${q.code&&!q.template?code(q.code):''}
+    <div class="answer-comparison"><div><b>إجابتك</b><pre dir="auto">${esc(E.display(q,a.answers[q.id])||'—')}</pre></div></div>
+    ${exerciseSolution(exerciseAnswer(q),exerciseExplanations[q.id]?.solution||q.explanation,q.template?code(q.code):'')}
+    <div class="actions lg-feedback-actions">
+     ${next?button('feedback-next',exerciseCopy.next,`data-results-next="${next.id}"`):''}
+     ${link('/learn/'+q.topic+'/','راجع الفكرة','text-button')}
+    </div>
+   </div>
+  </details>`;
+ }).join('');
+ return `<section class="results-review"><div class="review-filter">
+  ${button('review-filter',`غير المكتملة (${wrong.length})`,`data-filter="wrong" aria-pressed="${filter==='wrong'}"`,'chip')}
+  ${button('review-filter',`كل الإجابات (${qs.length})`,`data-filter="all" aria-pressed="${filter==='all'}"`,'chip')}
+ </div>${reviews||'<p class="no-review-errors">كل إجاباتك صحيحة.</p>'}</section>`;
+};
 const inheritedHome=homeView;
 homeView=function(){const root=document.createElement('div');root.innerHTML=inheritedHome();const copy=root.querySelector('.nx-hero-copy');if(copy){copy.querySelector('.nx-eyebrow').innerHTML='<i aria-hidden="true"></i>تقن 221 · مذكرة مراجعة الامتحان النهائي';copy.querySelector('p').textContent='المكتبات البرمجية والتطبيقات الرياضية بلغة بايثون. افهم الفكرة، طبّقها، ثم اختبر جاهزيتك.';const start=copy.querySelector('.nx-action-gold');if(start)start.href='#'+nextCourseRoute();}const trial=root.querySelector('.nx-try-section');if(trial){trial.querySelector('.nx-try-copy h2').innerHTML='عنصر مع عنصر.<br>والنتيجة أوضح.';trial.querySelector('.nx-try-copy p').textContent='اضرب كل عنصر في العنصر المقابل له؛ جرّب الفرق بين الضرب والجمع.';const a=trial.querySelector('.nx-try-copy a');a.href='#/learn/arrays/';a.innerHTML='افهم المصفوفات بالتجربة <span aria-hidden="true">←</span>';const multiply=v('home.array','multiply')==='multiply',scratch=trial.querySelector('.nb-scratch');scratch.innerHTML=`<div class="nb-scratch-top"><span>جرّب قبل البداية</span><small>NUMPY / 03</small></div><div class="nb-scratch-body"><h2>نفس المصفوفتين.<br>عملية تغيّر النتيجة.</h2><div class="nb-equation" dir="ltr"><span>[1, 2]</span><span class="nb-equation-op">${multiply?'×':'+'}</span><span>[2, 5]</span></div><div class="function-output" role="status" dir="ltr">${multiply?'[2, 10]':'[3, 7]'}</div><div class="nb-operator-tabs" role="group" aria-label="اختر عملية المصفوفات">${button('course-home-array','ضرب','data-value="multiply" aria-pressed="'+multiply+'"','nb-op '+(multiply?'selected':''))}${button('course-home-array','جمع','data-value="add" aria-pressed="'+!multiply+'"','nb-op '+(!multiply?'selected':''))}</div><p class="nb-equation-note">${multiply?'1 × 2 = 2، و2 × 5 = 10.':'1 + 2 = 3، و2 + 5 = 7.'}</p></div><div class="nb-scratch-bottom"><code dir="ltr">np.${multiply?'multiply':'add'}(a, b)</code></div>`;}return root.innerHTML;};
 notebookContinue=function(){const started=Object.values(experience.lessons).some(l=>l.visited);if(!started&&!P.completed.length&&!P.practice.length&&!P.draft)return '';const route=P.draft?'/mock-exam/':nextCourseRoute(),next=lessons.find(l=>route.includes('/'+l.id+'/'));return `<a class="nb-continue" href="#${route}"><span class="nb-continue-dot" aria-hidden="true"></span><span><strong>${P.draft?'أكمل اختبارك':next?'تابع الوحدة التالية':'أكملت الأساسيات؛ اختبر فهمك'}</strong><small>${next?next.title:P.draft?'إجاباتك محفوظة على هذا الجهاز.':'6 من6 وحدات مكتملة'}</small></span><span aria-hidden="true">←</span></a>`;};
@@ -881,7 +937,7 @@ function updateCourseField(event){
   $$('[data-act="mock-index"]').forEach(b=>{const item=draftQuestions()[Number(b.dataset.index)];if(item)b.classList.toggle('answered',isAnswered(item,P.draft.answers[item.id]));});
   $$('[data-act="submit-dialog"]').forEach(b=>b.classList.toggle('secondary',!assessmentReadyToSubmit()));
   journeyStyleButtons();window.dispatchEvent(new Event('tgn:ui-ready'));
- }else{const b=el.closest('.practice-question')?.querySelector('[data-act="course-check"]');if(b)b.disabled=!isAnswered(q,store[q.id]);}
+ }
  experiencePersist();rememberWorkspace();
 }
 document.addEventListener('input',updateCourseField);
@@ -898,9 +954,179 @@ function studentRecommendations(){
   <div class="t221-note-end"><p>افهم الفكرة، طبّقها، ثم راجع الحل.</p>${link('/mock-exam/','اختبر جاهزيتك','text-button')}</div>
  </details>`;
 }
-document.addEventListener('click',event=>{const b=event.target.closest('[data-act^="course-"]');if(!b||b.disabled)return;const act=b.dataset.act;if(act==='course-part'){UI.values['past.part.'+b.dataset.group]=String(b.dataset.index);}else if(act==='course-check'){const q=findQuestion(b.dataset.qid);UI.checked[q.id]=true;record(q.id,UI.answers[q.id]||'',correct(q,UI.answers[q.id]));}else if(act==='course-retry'){delete UI.checked[b.dataset.qid];delete UI.answers[b.dataset.qid];}else if(act==='course-home-array')UI.values['home.array']=b.dataset.value;else if(act==='course-case')UI.values.case=b.dataset.value;else if(act==='course-index')UI.values['array.index']=b.dataset.value;else if(act==='course-plot')UI.values['plot.fn']=b.dataset.value;else UI.checked[act]=true;render(true);experiencePersist();});
+document.addEventListener('click',event=>{
+ const b=event.target.closest('[data-act^="course-"]');
+ if(!b||b.disabled)return;
+ const act=b.dataset.act;
+ if(act==='course-part')UI.values['past.part.'+b.dataset.group]=String(b.dataset.index);
+ else if(act==='course-check'){
+  const q=findQuestion(b.dataset.qid);
+  UI.checked[q.id]=true;
+  record(q.id,UI.answers[q.id]||'',correct(q,UI.answers[q.id]));
+ }else if(act==='course-retry'){
+  delete UI.checked[b.dataset.qid];
+  delete UI.answers[b.dataset.qid];
+ }else if(act==='course-builder-retry')delete UI.checked[b.dataset.check];
+ else if(act==='course-home-array')UI.values['home.array']=b.dataset.value;
+ else if(act==='course-case')UI.values.case=b.dataset.value;
+ else if(act==='course-index')UI.values['array.index']=b.dataset.value;
+ else if(act==='course-plot')UI.values['plot.fn']=b.dataset.value;
+ else UI.checked[act]=true;
+ render(true);
+ experiencePersist();
+});
 const courseRender=render;
 render=function(keep=false){courseRender(keep);const id=experienceLessonId(),l=lessons.find(l=>l.id===id),description=document.querySelector('.lesson-main .page-heading>p');if(l&&description)description.textContent=l.description;const start=$('#nav-start');if(start)start.href='#'+nextCourseRoute();if(path.startsWith('/results')){const copy=$('.performance-story>.section-heading .page-heading>p');const a=selectedAttempt();if(copy&&a)copy.textContent=(a.questionIds.length===22?'تدريب شامل من المذكرة · 40 درجة':'إعادة مركّزة · '+score(attemptQuestions(a),a.answers).total+' درجة')+' · '+new Date(a.at).toLocaleDateString('ar-BH',{timeZone:'Asia/Bahrain'});}const guidanceTarget=id==='plotting'?$('.lesson-tool'):path.startsWith('/results')?$('.performance-story'):path==='/'?$('.nb-final-copy'):null;if(guidanceTarget)guidanceTarget.insertAdjacentHTML('beforeend',studentRecommendations());if(path.startsWith('/mock-exam')&&P.draft)$$('[data-act="mock-index"]').forEach(b=>{const q=draftQuestions()[Number(b.dataset.index)];if(q)b.classList.toggle('answered',isAnswered(q,P.draft.answers[q.id]));});};
+
+const exerciseCopy=Object.freeze({
+ check:'تحقّق من الإجابة',
+ correct:'إجابة صحيحة',
+ incorrect:'إجابة غير صحيحة',
+ hint:'تلميح',
+ retry:'حاول مرة أخرى',
+ solution:'عرض الحل',
+ answer:'الإجابة الصحيحة',
+ explanation:'التفسير',
+ next:'السؤال التالي',
+ choose:'اختر إجابة أولًا.',
+ enter:'أدخل إجابتك أولًا.'
+});
+
+// The keys are question IDs and the order follows each question's source options.
+const choiceHints={
+ 'guided-libraries-0':[null,'ابحث عن مكتبة تحلّ المعادلة مع إبقاء المجهول رمزًا.','حدّد هل المطلوب إيجاد قيمة المجهول أم رسم النتائج.'],
+ 'guided-libraries-1':['اقرأ سطر الاستيراد وحدّد الاسم المتاح قبل النقطة.',null,'حدّد اسم المكتبة واسم الدالة التي تحسب الجذر، ثم افصل بينهما بنقطة.'],
+ 'guided-libraries-2':['قارن الاسم قبل النقطة بالاسم المكتوب بعد as.','اكتب الاسم الذي اختاره سطر الاستيراد بعد as.',null],
+ 'guided-sympy-0':[null,'حدّد ما يجب تعريفه قبل أن تتمكّن من طلب الحل.','بعد تعريف المعادلة، ابحث عن الدالة التي تحسب قيمة المجهول قبل طباعتها.'],
+ 'guided-sympy-1':['تحقّق هل يستدعي السطر solve أم يربط طرفي المعادلة فقط.',null,'ابحث عن السطر الذي يستدعي solve لتحديد متى تظهر قائمة الحلول.'],
+ 'guided-sympy-2':[null,'جرّب عددًا موجبًا وآخر سالبًا على البعد نفسه من الصفر.','احسب حالتي القيمة داخل الأقواس قبل النظر إلى أمر الطباعة.'],
+ 'guided-arrays-0':['ابدأ عدّ الفهارس من صفر، ثم تحرّك خانة واحدة.',null,'عدّ من الصفر وتوقّف عند الفهرس المطلوب قبل الوصول إلى العنصر الأخير.'],
+ 'guided-arrays-1':['اقرأ اسم العملية multiply وحدّد الرمز الحسابي الذي تمثّله.','اربط كل عنصر بالعنصر الذي يحمل الفهرس نفسه في المصفوفة الأخرى.',null],
+ 'guided-arrays-2':['تحقّق هل أُنشئت القيم باستخدام np.array أم كقائمة بايثون عادية.',null,'اكتب عناصر القائمة بالترتيب، ثم كرّر القائمة كاملة بعد ذلك.'],
+ 'guided-roots-0':['اقرأ الإشارة الملاصقة للعدد أمام x واحتفظ بها.',null,'حدّد الحد الذي يحتوي على x، ثم اقرأ العدد أمامه بإشارته.'],
+ 'guided-roots-1':['حدّد أين دخلت المعاملات إلى الدالة، ثم عوّض بإحدى القيم التي خرجت منها لترى ما تمثّله.',null,'عوّض بإحدى القيم في مكان x، وتحقّق هل يصبح الطرف الأيسر صفرًا.'],
+ 'guided-roots-2':['أبقِ خانة للحدّ الخطي المفقود بين معامل x² والثابت.',null,'أبقِ معامل x² في الخانة الأولى، وضع صفرًا في خانة الحدّ المفقود.'],
+ 'guided-distance-0':[null,'اقرأ ترتيب الإحداثيين داخل [x, y] وحدّد مكان x.','حدّد المحور الذي يمثّله كل عدد، ثم اختر العدد الواقع على المحور الأفقي.'],
+ 'guided-distance-1':['استخدم مجموع مربعَي الفرقين الذي حسبته، ثم حوّله من مربع المسافة إلى طولها.','جرّب العملية العكسية للتربيع على 13.',null],
+ 'guided-distance-2':['بدّل ترتيب الطرح، ثم ربّع كل فرق ولاحظ ماذا يحدث لإشارته.',null,'بعد تبديل النقطتين، ربّع الفرقين وتحقّق هل أصبح أيّ منهما صفرًا.'],
+ 'guided-plotting-0':[null,'ارجع إلى سطر الاستيراد وطابق np مع اسم المكتبة قبل as.','تتبّع الاسم np إلى سطر استيراده قبل البحث عن دالة التوليد.'],
+ 'guided-plotting-1':['احسب x + 1 عند أصغر قيمة لـx وتحقّق من إشارتها.',null,'افحص قيم x + 1 في المجال نفسه لتحديد أين يمكن أن يتغيّر اتجاه الخط.'],
+ 'guided-plotting-2':[null,'جرّب التمييز بين الأمر الذي يعرض الرسم والأمر الذي يغيّر إعدادات الشبكة.','راجع سطر استيراد مكتبة الرسم واستخدم الاسم المختصر المكتوب بعد as.'],
+ 'check-libraries':[null,'راجع سطر الاستيراد. هل استوردت الوحدة كاملة أم الدالة وحدها؟','اقرأ الاسم الذي يأتي بعد import وحدّد هل هو اسم مكتبة أم اسم دالة.','افصل بين جملة الاستيراد الموجودة في السؤال والاستدعاء الذي يمرّر العدد 9.'],
+ 'check-sympy':[null,'اطرح 6 من طرفَي كل معادلة، ثم تحقّق بالتعويض.','عوّض بكل قيمة في |a + 6| وتحقّق هل تحصل على 3.','حلّ أيضًا الحالة التي يكون فيها a + 6 مساويًا لـ -3.'],
+ 'check-arrays':[null,'بدّل الجمع إلى ضرب بين كل عنصر والعنصر المقابل له.','احسب قيمة واحدة جديدة لكل فهرس بدل ضمّ القائمتين.','ضع حاصل ضرب العنصرين عند الفهرس صفر أولًا، ثم حاصل ضرب الزوج التالي.'],
+ 'check-roots':[null,'انقل معامل أعلى قوّة إلى بداية القائمة، وضع الثابت في نهايتها.','اقرأ إشارة معامل x مباشرة من المعادلة قبل وضعه في الخانة الثانية.','استخدم أقواس القائمة المربّعة للاحتفاظ بترتيب المعاملات.'],
+ 'check-distance':[null,'ربّع الفرق الأفقي والفرق الرأسي قبل جمعهما.','خذ الجذر التربيعي للمجموع لتحوّل مربع المسافة إلى طول.','ربّع الفرقين أولًا، ثم اجمع المربعين داخل الجذر.'],
+ 'check-plotting':[null,'ابحث عن الدالة التي تضيف نصًا فوق الرسم بعد رسم النقاط.','طابق الاسم قبل النقطة مع الاسم المختصر لمكتبة الرسم.','أضف العنوان باستخدام دالة التنسيق قبل أمر عرض الرسم.'],
+ 'past-mcq-1':['فكّر في مثال برمجي يحسب الجذر التربيعي لمعرفة أين تُستخدم الرياضيات.',null,'ابحث عن استخدام للحساب في البرمجة قبل الوصول إلى مرحلة الرسم.','تتبّع كيف تتحوّل معادلة أو عملية حسابية إلى خطوات ينفّذها البرنامج.'],
+ 'past-mcq-2':['اقرأ real=True وتحقّق هل يحصر الرمز في الأعداد العشرية وحدها.','راجع الفرق بين المجموعة التي يدل عليها real ومجموعة الأعداد الصحيحة.',null,'حدّد المجموعة العددية المشار إليها بكلمة real.'],
+ 'past-mcq-3':[null,'حدّد التعبير الواقع داخل علامتَي القيمة المطلقة قبل تكوين المعادلة.','تحقّق أن التعبير x + 2 داخل القيمة المطلقة في الخيار الذي تحدّده.','طبّق القيمة المطلقة على الطرف الذي يحتوي على x + 2.'],
+ 'past-mcq-4':['اقرأ كيف جُمعت المعاملات الثلاثة داخل المتغيّر f.','انظر إلى الأقواس المربّعة حول المعاملات وابحث عن نوعها في المثال.','قارن الأقواس التي تحيط بالمعاملات بالأقواس التي تُستخدم لكتابة الصف.',null],
+ 'past-mcq-5':[null,'عدّ الإزاحة عن بداية المصفوفة لمعرفة فهرس العنصر الأول.','جرّب الفهرس السالب على مثال من ثلاثة عناصر لتلاحظ أنه يعدّ من النهاية.','حدّد الإزاحة عن البداية قبل الانتقال إلى أي عنصر آخر.'],
+ 'past-mcq-6':['ابحث عن صيغة تفصل اسم المكتبة عن اسم الدالة بكلمة import.','راجع موضع from في بداية جملة استيراد دالة من مكتبة.',null,'ضع اسم المكتبة بعد from واسم الدالة بعد import.'],
+ 'past-mcq-7':[null,'ابحث في سياق المذكرة عن الدالة التي تعيد عددًا عشريًا دون تحديد حدّين.','اسأل هل المطلوب توليد قيمة عشرية أم إعادة ترتيب عناصر موجودة.','راجع الفرق بين توليد عدد عشري دون وسائط واختيار عنصر من تسلسل.'],
+ 'past-mcq-8':['تحقّق أي مكتبة تأتي مع بايثون قبل تثبيت حزم المصفوفات.','تحقّق هل تحتاج إلى تثبيت مكتبة المعادلات الرمزية في بيئتك أم تأتي مع بايثون.','ميّز بين مكتبة الرسم التي تُثبّت منفصلة وأدوات بايثون القياسية.',null],
+ 'past-equation-1':['تحقّق هل يُعرَّف رمز جديد باستخدام Symbol أم يُستخدم الرمز a داخل معادلة.',null,'حدّد وظيفة Eq أولًا، ثم ابحث عن الدالة التي نستخدمها في الخطوة التالية للحل.','ابحث عن أمر الطباعة لتحدّد هل السطر يعرّف المعادلة أم يعرض ناتجًا.']
+};
+const fieldHints={
+ 'past-complete-1':{
+  module:'راجع اسم المكتبة التي تنتمي إليها dist في صيغة السؤال.',
+  variable:'طابق اسم متغيّر الناتج مع الاسم المستخدم في سطر الطباعة.',
+  function:'اختر من مكتبة math الدالة التي تستقبل نقطتين وتحسب المسافة بينهما.',
+  point1:'تحقّق أنك تمرّر النقطتين المختلفتين اللتين عرّفتهما في السطرين السابقين.',
+  point2:'تحقّق أنك تمرّر النقطتين المختلفتين اللتين عرّفتهما في السطرين السابقين.'
+ },
+ 'past-complete-2':{
+  module:'طابق المكتبة المستوردة مع الاسم قبل النقطة في سطر حساب الجذور.',
+  a:'اقرأ معامل الحدّ x²، حتى لو كان الرقم غير مكتوب.',
+  b:'اقرأ معامل x واحتفظ بالإشارة المكتوبة أمامه.',
+  c:'ابحث عن الحدّ الذي لا يحتوي على x وضعه في الخانة الأخيرة.',
+  function:'اختر من المكتبة الدالة التي تستقبل معاملات كثيرة الحدود وتعيد جذورها.',
+  coefficients:'اقرأ اسم المتغيّر الذي خُزّنت فيه قائمة المعاملات ومرّره إلى الدالة.'
+ },
+ 'past-complete-3':{
+  alias:'طابق الاسم المختصر مع الاسم المتكرّر قبل النقطة في الأسطر التالية.',
+  constructor:'استخدم الدالة نفسها التي أنشأت بها المصفوفة الأولى.',
+  multiply:'ابحث عن دالة NumPy التي تضرب العناصر ذات الفهرس نفسه.',
+  operand:'طابق الوسيط الثاني مع اسم المصفوفة التي تحتوي على القيمتين 2 و5.'
+ },
+ 'past-complete-4':{
+  title:'انظر إلى وسيط النص وابحث عن الدالة التي تضعه عنوانًا فوق الرسم.',
+  alias:'راجع الاسم المختصر الذي يأتي بعد as في استيراد pyplot.',
+  grid:'حدّد الدالة التي تفعّل شبكة الرسم عند تمرير True.'
+ },
+ 'past-debug-1':'قارن نوع القيمة داخل علامات الاقتباس بنوع القيمة المنطقية التي يتوقّعها real.',
+ 'past-debug-2':'قارن الاسم قبل النقطة في سطر الجذور بالاسم المختصر بعد as.',
+ 'past-debug-3':'عدّ الفهارس من الصفر واختر موضعًا يقع داخل حدود المصفوفة.',
+ 'past-debug-4':'افحص ما إذا كان نوع الأقواس يحفظ ترتيب معامل x² ثم x ثم الحد الثابت.',
+ 'past-debug-5':'طابق الاسم قبل linspace مع الاسم المختصر لمكتبة توليد البيانات.',
+ 'past-debug-6':'راجع ما إذا كان عرض الرسم في المثال يحتاج قيمة داخل أقواس show.',
+ 'past-debug-7':'قارن حالة الأحرف في اسم دالة إنشاء المصفوفة مع الاستدعاء الصحيح في الدرس.',
+ 'past-equation-2':{
+  absolute:'حوّل علامتَي القيمة المطلقة إلى استدعاء دالة حول التعبير الداخلي.',
+  expression:'انقل ما بين علامتَي القيمة المطلقة واكتب الضرب بين 2 وa صراحةً.',
+  right:'اقرأ العدد الواقع يمين علامة المساواة وضعه وسيطًا ثانيًا في Eq.'
+ },
+ 'past-equation-3':'استخدم الاسم المختصر بعد as قبل نقطة الاستدعاء وأبقِ تعريف الرمز الحقيقي.'
+};
+const exerciseExplanations={
+ 'check-libraries':{
+  correct:'استوردت sqrt مباشرةً، لذلك تستدعيها باسمها sqrt(9).',
+  solution:'يتيح from math import sqrt استدعاء الدالة باسمها مباشرةً، والناتج هو 3.0.'
+ },
+ 'past-mcq-7':{
+  correct:'تعيد random() عددًا عشريًا من الصفر شاملًا إلى الواحد غير شامل.',
+  solution:'تعيد random() عددًا عشريًا في [0, 1) دون وسائط. تستخدم randint وchoice العشوائية أيضًا، وتعيد shuffle ترتيب العناصر.'
+ },
+ 'past-mcq-2':{correct:'يحدّد real=True أن الرمز يمثّل عددًا حقيقيًا.'},
+ 'past-mcq-3':{correct:'تطبّق abs على x + 2، ثم تربط Eq الناتج بالطرف الآخر.'},
+ 'past-complete-1':{correct:'تحسب math.dist المسافة بين النقطتين المختلفتين وتحفظ النتيجة في d.'},
+ 'past-complete-2':{correct:'تستقبل roots المعاملات من أعلى قوّة إلى الثابت، وتعيد الجذرين 1 و2.'},
+ 'past-complete-3':{correct:'تنشئ array المصفوفتين، وتضرب multiply العناصر المتقابلة لتعطي [2, 10].'},
+ 'past-debug-1':{correct:'يتوقّع real القيمة المنطقية True دون علامات اقتباس.'},
+ 'past-debug-2':{correct:'يتوافق الاسم p قبل roots مع الاسم المختصر المُعرّف في الاستيراد.'},
+ 'past-debug-3':{correct:'يقع الفهرس المصحّح داخل حدود المصفوفة، فتستطيع قراءة العنصر.'},
+ 'past-debug-6':{correct:'يعرض plt.show() الرسم دون الحاجة إلى وسيط في هذا المثال.'},
+ 'past-debug-7':{correct:'يطابق array بحروف صغيرة الاسم الذي تتوقّعه NumPy.'},
+ 'past-equation-2':{correct:'تحسب abs القيمة المطلقة لـ 2*a - 4، وتساويها Eq بالعدد 2.'}
+};
+function exerciseHint(q,response){
+ if(q.options)return choiceHints[q.id]?.[q.options.indexOf(response)]||q.hint||GUIDES[q.topic]?.hint;
+ const hints=fieldHints[q.id];
+ if(typeof hints==='string')return hints;
+ const parts=E.parts(q,response);
+ const field=q.fields.find(item=>!E.fieldCorrect(q,item,parts[item.key],parts));
+ return hints?.[field?.key];
+}
+function exerciseNotice(id,ok,message){
+ return `<section class="lg-answer-review">
+  <div class="feedback ${ok?'success':'error'}" id="nb-feedback-${id}" tabindex="-1" role="status" aria-live="polite" aria-atomic="true">
+   <span class="nb-feedback-symbol" aria-hidden="true">${ok?'✓':'✕'}</span>
+   <div><strong>${ok?exerciseCopy.correct:exerciseCopy.incorrect}</strong>
+    <p>${ok?'':`<b>${exerciseCopy.hint}</b> · `}${learningText(message)}</p>
+   </div>
+  </div>
+ </section>`;
+}
+function exerciseAnswer(q){
+ if(!q.fields)return `<strong>${learningText(q.answer)}</strong>`;
+ const answers=E.parts(q,q.answer);
+ return `<dl class="lg-solution-fields">${q.fields.map(field=>`
+  <div><dt>${esc(field.label)}</dt><dd><code dir="ltr">${esc(answers[field.key])}</code></dd></div>`).join('')}</dl>`;
+}
+function exerciseSolution(answer,explanation,extra=''){
+ return `<div class="lg-answer-reference"><b>${exerciseCopy.answer}</b>${answer}</div>
+  <p class="lg-solution-explanation"><b>${exerciseCopy.explanation}</b> · ${learningText(explanation)}</p>${extra}`;
+}
+function exerciseDisclosure(id,solution,next=''){
+ return `<details class="ux-reference lg-worked-answer" id="worked-answer-${id}">
+  <summary>${exerciseCopy.solution}</summary>${solution}
+  ${next?`<div class="actions lg-feedback-actions">${next}</div>`:''}
+ </details>`;
+}
+function exerciseValidation(id){
+ return `<p class="lg-answer-validation" id="answer-validation-${id}" role="status"></p>`;
+}
 
 /* Runs in the original application closure. Additive learning presentation,
    using the existing UI.values/answers/checked persistence and original bank. */
@@ -973,58 +1199,64 @@ function miniHint(q){
   <p class="lg-hint" id="hint-${q.id}" ${!open?'hidden':''}>${learningText(q.hint||GUIDES[q.topic]?.hint||'ارجع إلى المطلوب وحدّد وظيفة كل جزء من الكود.')}</p>`;
 }
 const questionBeforeGuided=question;
+function exerciseNext(q){
+ if(q.group){
+  const following=DATA.pastQuestions[DATA.pastQuestions.indexOf(q)+1];
+  if(!following)return '';
+  const part=DATA.pastQuestions.filter(item=>item.group===following.group).indexOf(following)+1;
+  return link('/exam/?q='+following.group+'&part='+part,exerciseCopy.next,'button');
+ }
+ const index=GUIDES[q.topic].checks.indexOf(q);
+ return index>=0?learningButton(exerciseCopy.next,'stage',`data-stage="${index+1}"`,'button'):'';
+}
 question=function(q){
  const mini=guideQuestions.some(item=>item.id===q.id);
  const final=lessonChecks[q.topic]?.id===q.id;
- if(!mini&&!final)return questionBeforeGuided(q);
  const host=document.createElement('div');
  host.innerHTML=questionBeforeGuided(q);
  const panel=host.firstElementChild,actions=panel.querySelector('.actions');
  const selected=UI.answers[q.id],checked=!!UI.checked[q.id],ok=checked&&correct(q,selected);
  panel.classList.add('lg-checkpoint');
  panel.dataset.answerState=checked?(ok?'correct':'incorrect'):'pending';
- panel.querySelector('h3').innerHTML=learningText(q.prompt);
- panel.insertAdjacentHTML('afterbegin',`<span class="lg-kicker">${mini?'وقفة فهم':'سؤال إتقان الوحدة'}</span>`);
+ const title=panel.querySelector('h3');
+ title.innerHTML=learningText(q.prompt);
+ title.tabIndex=-1;
+ if(mini||final)panel.insertAdjacentHTML('afterbegin',`<span class="lg-kicker">${mini?'وقفة فهم':'سؤال إتقان الوحدة'}</span>`);
  for(const choice of panel.querySelectorAll('.answer-option')){
   const text=choice.querySelector('bdi');
   text.dir='auto';text.innerHTML=learningText(text.textContent);
   if(!checked)continue;
   const chosen=choice.dataset.option===selected;
-  if(!chosen){
-   choice.classList.remove('correct','nb-choice-correct','nb-choice-incorrect');
-   choice.querySelector('.nb-answer-state')?.remove();
-  }else{
-   const marker=choice.querySelector('.nb-answer-state');
-   if(marker)marker.textContent=ok?'✓ اختيار صحيح':'✕ اختيار يحتاج مراجعة';
-  }
+  if(!chosen)choice.classList.remove('correct','nb-choice-correct','nb-choice-incorrect');
+  choice.querySelector('.nb-answer-state')?.remove();
  }
  if(!checked){
-  actions.insertAdjacentHTML('afterend',`<div class="lg-hint-control">${miniHint(q)}</div>`);
+  const check=actions.querySelector('button');
+  check.textContent=exerciseCopy.check;
+  check.disabled=false;
+  const instruction=panel.querySelector('.nb-answer-instruction');
+  if(instruction)instruction.textContent=q.options?'اختر إجابة، ثم تحقّق منها.':'أكمل إجابتك، ثم تحقّق منها.';
+  actions.insertAdjacentHTML('beforebegin',exerciseValidation(q.id));
+  if(mini||final)actions.insertAdjacentHTML('afterend',`<div class="lg-hint-control">${miniHint(q)}</div>`);
   return host.innerHTML;
  }
 
- const reason=q.reasons?.[selected]||GUIDES[q.topic]?.feedback?.[selected]||'راجع المعطيات ثم جرّب خيارًا آخر.';
- const explanation=ok?q.explanation:reason;
- const heading=ok?'إجابة صحيحة':'إجابة غير صحيحة';
- const retry=actions.querySelector('[data-act="retry-question"]');
- retry.textContent=ok?'أعد السؤال':'حاول مرة أخرى';
- const detail=ok
-  ? final?answerProof(q.topic):''
-  : `<details class="ux-reference lg-worked-answer" id="worked-answer-${q.id}">
-    <summary>اعرض الإجابة وسببها</summary>
-    <div class="lg-answer-reference"><span>الإجابة الصحيحة</span><strong>${learningText(q.answer)}</strong></div>
-    <p>${learningText(q.explanation)}</p>${final?answerProof(q.topic):''}
-   </details>`;
+ const copy=exerciseExplanations[q.id];
+ const next=exerciseNext(q);
+ const proof=final?answerProof(q.topic):'';
+ const retry=actions.querySelector('button');
+ retry.textContent=ok?'أعد السؤال':exerciseCopy.retry;
+ retry.className=ok?'text-button':'button secondary';
  panel.querySelector('.feedback')?.remove();
- actions.insertAdjacentHTML('beforebegin',`
-  <section class="lg-answer-review">
-   <div class="feedback ${ok?'success':'error'}" id="nb-feedback-${q.id}" tabindex="-1" role="status" aria-live="polite" aria-atomic="true">
-    <span class="nb-feedback-symbol" aria-hidden="true">${ok?'✓':'✕'}</span>
-    <div><strong>${heading}</strong><p class="${ok?'lg-answer-reason':'lg-why-choice'}">${learningText(explanation)}</p></div>
-   </div>
-   ${ok?detail:''}
-  </section>`);
- if(!ok)actions.insertAdjacentHTML('afterend',`<div class="lg-feedback-help">${miniHint(q)}${learningButton('راجع المثال','stage','data-stage="1"','text-button')}</div>${detail}`);
+ actions.classList.add('lg-feedback-actions');
+ actions.insertAdjacentHTML('beforebegin',exerciseNotice(q.id,ok,ok?copy?.correct||q.explanation:exerciseHint(q,selected)));
+ if(ok){
+  actions.insertAdjacentHTML('afterbegin',next);
+  actions.insertAdjacentHTML('beforebegin',proof);
+ }else{
+  const solution=exerciseSolution(exerciseAnswer(q),copy?.solution||q.explanation,proof||(q.fix||q.template?code(q.fix||q.code):''));
+  actions.insertAdjacentHTML('afterend',exerciseDisclosure(q.id,solution,next));
+ }
  return host.innerHTML;
 };
 const announceLearningAward=journeyCelebrate;
@@ -1382,21 +1614,60 @@ document.addEventListener('click',event=>{const b=event.target.closest?.('[data-
  }if(action==='stage'){changeLearningStage(Number(b.dataset.stage));return;}if(action==='hint'){const key='hint.'+b.dataset.qid;UI.checked[key]=!UI.checked[key];}else if(action==='trace'){const n=Number(b.dataset.index);if(!Number.isInteger(n)||n<0||n>=GUIDES[id].trace.length)return;UI.values['guide.trace.'+id]=String(n);}else if(action==='distance')UI.values['distance.triangle']=b.dataset.value;
  render(true);experiencePersist();if(action==='trace'){const move=b.dataset.move,control=move&&document.querySelector('.lg-trace-actions [data-move="'+move+'"]:not(:disabled)');(control||document.querySelector('.lg-line-nav [aria-pressed="true"]'))?.focus({preventScroll:true});}else if(action==='distance')document.querySelector('[data-learn-action="distance"][aria-pressed="true"]')?.focus({preventScroll:true});else if(action==='hint')document.querySelector('[data-learn-action="hint"][data-qid="'+CSS.escape(b.dataset.qid)+'"]')?.focus({preventScroll:true});
 });
-// Move focus to newly rendered feedback or back to the available choices.
+// Validate before the existing handlers record answers and scores.
 document.addEventListener('click',event=>{
- const action=event.target.closest?.('[data-act="check-question"],[data-act="retry-question"]');
- if(!action||!action.closest('.lg-checkpoint')||action.disabled)return;
+ const action=event.target.closest?.('[data-act="check-question"],[data-act="course-check"],[data-builder-check]');
+ const panel=action?.closest('.lg-checkpoint,.lg-builder-question');
+ if(!panel)return;
+ const controls=panel.querySelectorAll('select,input,textarea');
+ const q=action.dataset.qid&&findQuestion(action.dataset.qid);
+ if(q?isAnswered(q,UI.answers[q.id]):Array.from(controls).every(control=>control.value.trim()))return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ const validation=panel.querySelector('.lg-answer-validation');
+ validation.textContent=q&&!q.options?exerciseCopy.enter:exerciseCopy.choose;
+ const control=Array.from(controls).find(item=>!item.value.trim())||panel.querySelector('.answer-option');
+ if(control){
+  control.setAttribute('aria-describedby',validation.id);
+  control.focus();
+ }
+},true);
+document.addEventListener('input',event=>{
+ const field=event.target;
+ const validation=field.closest?.('.lg-checkpoint,.lg-builder-question')?.querySelector('.lg-answer-validation');
+ if(validation&&field.getAttribute('aria-describedby')===validation.id){
+  validation.textContent='';
+  field.removeAttribute('aria-describedby');
+ }
+});
+// Move focus to feedback or the first available input after a retry.
+document.addEventListener('click',event=>{
+ const action=event.target.closest?.('[data-act="check-question"],[data-act="retry-question"],[data-act="course-check"],[data-act="course-retry"],[data-builder-check],[data-builder-retry]');
+ const panel=action?.closest('.lg-checkpoint,.lg-builder-question');
+ if(!panel||action.disabled)return;
  const currentPath=path;
- const target=action.dataset.act==='check-question'?'.feedback':'.answer-option:not(:disabled)';
+ const submitted=action.hasAttribute('data-builder-check')||['check-question','course-check'].includes(action.dataset.act);
+ const target=submitted?'.feedback':'.answer-option:not(:disabled), input:not(:disabled), select:not(:disabled), textarea:not(:disabled)';
  requestAnimationFrame(()=>{
   if(path!==currentPath)return;
-  const panel=document.querySelector('.lg-checkpoint[data-question="'+CSS.escape(action.dataset.qid)+'"]');
-  const element=panel?.querySelector(target);
+  const id=CSS.escape(panel.dataset.question);
+  const element=document.querySelector(`[data-question="${id}"]`)?.querySelector(target);
   if(!element)return;
   const bounds=element.getBoundingClientRect();
   if(bounds.top<90||bounds.bottom>innerHeight-140)element.scrollIntoView({block:'center',behavior:'instant'});
   element.focus({preventScroll:true});
  });
+});
+document.addEventListener('click',event=>{
+ const control=event.target.closest?.('[data-feedback-next],[data-results-next]');
+ if(!control)return;
+ const result=control.dataset.resultsNext&&document.getElementById('review-'+control.dataset.resultsNext);
+ if(result)result.open=true;
+ const target=result?.querySelector('summary')||document.querySelector(`[data-question="${CSS.escape(control.dataset.feedbackNext||'')}"] h3`);
+ if(!target)return;
+ target.tabIndex=target.tagName==='SUMMARY'?0:-1;
+ target.focus({preventScroll:true});
+ target.scrollIntoView({block:'center',behavior:'instant'});
 });
 // A changed answer invalidates earlier feedback for the existing builders.
 document.addEventListener('input',event=>{const key=event.target.dataset?.bind;if(!key)return;for(const [prefix,check]of [['match.','course-match'],['import.','course-import'],['eq.','course-eq'],['coef.','course-coefficients']])if(key.startsWith(prefix))delete UI.checked[check];},true);
