@@ -744,9 +744,9 @@ function builderFeedback(id,{complete,ok,hint,explanation,answer,nextId}){
  if(!checked)return exerciseValidation(id)+`<div class="actions">${button(id,exerciseCopy.check,'data-builder-check','button secondary')}</div>`;
  const next=button('feedback-next',exerciseCopy.next,`data-feedback-next="${nextId}"`);
  const retry=button('course-builder-retry',ok?exerciseCopy.repeat:exerciseCopy.retry,`data-builder-retry data-check="${id}"`,ok?'text-button':'button secondary');
+ const disclosure=ok?'':exerciseDisclosure(id,exerciseSolution(answer,explanation),next);
  return exerciseNotice(id,ok,ok?explanation:hint)+
-  `<div class="actions lg-feedback-actions">${ok?next:''}${retry}</div>`+
-  (ok?'':exerciseDisclosure(id,exerciseSolution(answer,explanation),next));
+  `<div class="actions lg-feedback-actions">${ok?next:''}${retry}${disclosure}</div>`;
 }
 function matchLibraries(){
  const fields=[
@@ -1138,7 +1138,7 @@ function exerciseValidation(id){
 const GUIDES=globalThis.TGN221Learning;
 function learningText(value){
  const source=String(value??'').replace(/([\u0600-\u06ff])(?=[A-Za-z0-9])/g,'$1 ').replace(/([A-Za-z0-9])(?=[\u0600-\u06ff])/g,'$1 ');
- const pattern=/[A-Za-z0-9_Δ√|+\-−×*=\/()[\]{}'".,²³]+(?:[ \t]*[A-Za-z0-9_Δ√|+\-−×*=\/()[\]{}'".,²³]+)*/g;let html='',at=0;
+ const pattern=/[A-Za-z0-9_Δ√|+\-−×*=≈≤→\/()[\]{}'".,²³]+(?:[ \t]*[A-Za-z0-9_Δ√|+\-−×*=≈≤→\/()[\]{}'".,²³]+)*/g;let html='',at=0;
 for(const match of source.matchAll(pattern)){
   const token=match[0];
   const codeWord=/^(?:[a-z]|np|plt|math|numpy|sympy|pyplot|sqrt|dist|array|roots|abs|Symbol|Eq|solve|print|linspace|plot|title|grid|show|que|True|False)\.?$/.test(token);
@@ -1152,6 +1152,63 @@ for(const match of source.matchAll(pattern)){
 }
 const learningStages=[['idea','افهم الفكرة'],['example','تتبّع المثال'],['practice','جرّب بنفسك'],['check','اختبر فهمك'],['summary','الخلاصة والامتحان']];
 const learningStageKey=id=>'guide.stage.'+id;
+const catalogOutcomes={
+ libraries:'ميّز متى تكتب math.sqrt(9) ومتى تكتب sqrt(9).',
+ sympy:'اكتب معادلة قيمة مطلقة باستخدام SymPy وتحقّق من حلَّيها.',
+ arrays:'اقرأ قيمة بفهرسها واضرب عناصر مصفوفتين في المواضع نفسها.',
+ roots:'رتّب المعاملات حسب قوّة x ثم تحقّق من الجذور بالتعويض.',
+ distance:'احسب الفروق بين الإحداثيات للوصول إلى طول الخطّ بين النقطتين.',
+ plotting:'ولّد قيم x واحسب ارتفاعاتها وارسم العلاقة باستخدام pyplot.'
+};
+function catalogRow(lesson,index){
+ const {id,title,minutes}=lesson;
+ const state=experienceLessonStatus(id);
+ const kind=state.completed?'complete':state.visited?'started':'new';
+ return `<a class="nb-index-row pm-row is-${kind}" href="#/learn/${id}/" aria-label="${esc(title+'، '+state.label)}">
+  <span class="nb-index-no" dir="ltr">${String(index+1).padStart(2,'0')}</span>
+  <span class="nb-index-name">${esc(title)}<small>${learningText(catalogOutcomes[id])}</small></span>
+  <span class="vf-lesson-duration">${minutes} دقائق</span>
+  <span class="pm-index-status">
+   <strong>${state.label}</strong>
+   ${state.visited&&!state.completed?`<span class="vf-lesson-detail">${esc(learningStages[learningStage(id)][1])}</span>`:''}
+  </span>
+  <span class="pm-state-icon" aria-hidden="true">← <span>${state.completed?'راجع الدرس':state.visited?'تابع الدرس':'ابدأ الدرس'}</span></span>
+ </a>`;
+}
+function catalogEntry(){
+ const pending=lessons.filter(({id})=>!P.completed.includes(id));
+ const saved=pending.filter(({id})=>experience.lessons[id]?.visited)
+  .sort((first,second)=>experience.lessons[second.id].updatedAt-experience.lessons[first.id].updatedAt)[0];
+ const target=saved||pending[0];
+ if(!target)return '';
+ const route='/learn/'+target.id+'/';
+ return `<a class="nb-continue t221-catalog-start" href="#${route}">
+  <span class="nb-continue-dot" aria-hidden="true"></span>
+  <span><strong>${saved?'تابع المراجعة':'ابدأ المراجعة'}</strong>
+   <small>${esc(target.title)}${saved?' · '+learningStages[learningStage(target.id)][1]:''}</small>
+  </span><span aria-hidden="true">←</span>
+ </a>`;
+}
+catalogView=function(){
+ const groups=[
+  ['المكتبات والعمليات الأساسية',0,3],
+  ['تطبيقات رياضية ورسم بياني',3,lessons.length]
+ ];
+ return `<div class="nb-width nb-catalog t221-catalog">
+  <header class="page-heading t221-catalog-heading">
+   <div class="t221-catalog-intro">
+    <h1>فهرس الدروس</h1>
+    <p>اختر المهارة التي تريد تطبيقها، أو ابدأ بالدرس الأول.</p>
+    ${catalogEntry()}
+   </div>
+  </header>
+  ${groups.map(([label,start,end])=>`<section class="t221-catalog-group" aria-labelledby="catalog-group-${start}">
+   <h2 id="catalog-group-${start}">${label}</h2>
+   <div class="nb-index-list pm-index">${lessons.slice(start,end).map((lesson,offset)=>catalogRow(lesson,start+offset)).join('')}</div>
+  </section>`).join('')}
+  <div class="nb-catalog-bottom"><span>طبّق ما راجعته على أسئلة المذكرة.</span>${link('/exam/','انتقل إلى ورقة الأسئلة','nb-quiet-link')}</div>
+ </div>`;
+};
 const guideQuestions=Object.values(GUIDES).flatMap(g=>g.checks);
 const beforeGuidedQuestionLookup=findQuestion;
 findQuestion=id=>guideQuestions.find(q=>q.id===id)||beforeGuidedQuestionLookup(id);
@@ -1262,7 +1319,7 @@ question=function(q){
   actions.insertAdjacentHTML('beforebegin',proof);
  }else{
   const solution=exerciseSolution(exerciseAnswer(q),copy?.solution||q.explanation,proof||(q.fix||q.template?code(q.fix||q.code):''));
-  actions.insertAdjacentHTML('afterend',exerciseDisclosure(q.id,solution,next));
+  actions.insertAdjacentHTML('beforeend',exerciseDisclosure(q.id,solution,next));
  }
  return host.innerHTML;
 };
@@ -1284,19 +1341,22 @@ const lessonEssentials = {
   title: 'طريقتان لحساب جذر العدد 9',
   columns: ['الاستيراد', 'الاستدعاء'],
   rows: [['import math', 'math.sqrt(9)'], ['from math import sqrt', 'sqrt(9)']],
-  result: 'الناتج 3.0 في الحالتين. عند استيراد الوحدة استخدم اسمها قبل النقطة. وعند استيراد sqrt مباشرة استدعها باسمها. وإذا اخترت اسمًا مختصرًا مثل np، فاستخدمه عند الاستدعاء.'
+  value: '3.0',
+  result: 'الاستدعاءان يستخدمان دالة الجذر نفسها. اكتب اسم المكتبة قبل النقطة عند استيرادها كاملة، واستدعِ sqrt باسمها عند استيرادها مباشرة. إذا اخترت اسمًا مختصرًا مثل np فاستخدمه عند الاستدعاء.'
  },
  sympy: {
   lead: 'القيمة المطلقة هي البعد عن الصفر. حتى يكون بُعد a + 6 عن الصفر ثلاثة، يمكن أن تكون قيمته 3 أو −3.',
   title: 'حلّ المعادلة |a + 6| = 3',
   columns: ['الحالة', 'بعد طرح 6'],
   rows: [['a + 6 = 3', 'a = -3'], ['a + 6 = -3', 'a = -9']],
+  value: '[-9, -3]',
   result: 'في SymPy نعرّف المجهول باستخدام Symbol، ونكتب المساواة باستخدام Eq، ثم نطلب الحلّين باستخدام solve.'
  },
  arrays: {
   lead: 'المصفوفة قيم مرتّبة. الفهرس هو موضع القيمة ويبدأ من صفر. عند ضرب مصفوفتين باستخدام np.multiply نضرب القيم المتقابلة.',
   title: 'اضرب [1, 2] في [2, 5] عنصرًا بعنصر',
-  result: 'مصفوفة الناتج هي [2, 10]. أمّا a[0] فيقرأ أول قيمة من المصفوفة الأصلية a، وهي 1.'
+  value: '[2, 10]',
+  result: 'كل قيمة في الناتج تأتي من ضرب عنصرين في الموضع نفسه. أمّا a[0] فيقرأ أول قيمة من المصفوفة الأصلية a، وهي 1.'
  },
  roots: {
   lead: 'جذر المعادلة هو قيمة تجعل طرفها الأيسر صفرًا. تأخذ np.roots معاملات الحدود مرتّبة من أعلى قوة إلى الثابت.',
@@ -1306,7 +1366,8 @@ const lessonEssentials = {
    ['أرسل المعاملات إلى الدالة','انقل الإشارات وضع المعاملات في قائمة بالترتيب نفسه.',[['np.roots([1, -3, 2])','code']]],
    ['تحقّق من أحد الجذرين','عوّض بالعدد 2 وتحقّق من أن الطرف الأيسر يساوي صفرًا.',[['2² − 3 × 2 + 2 = 0','formula']]]
   ],
-  result: 'الجذران 1 و2. ترتيب ظهورهما في الناتج لا يغيّر الحل.'
+  value: '[2. 1.]',
+  result: 'بالتعويض بأيٍّ من الجذرين 1 أو 2 يصبح الطرف الأيسر صفرًا. يمكن أن تظهر الجذور بترتيب مختلف.'
  },
  distance: {
   lead: 'المسافة بين نقطتين هي طول الخط المستقيم بينهما. نحسب الفرق الأفقي والفرق الرأسي، ثم نستخدمهما لحساب طول الوتر.',
@@ -1316,7 +1377,8 @@ const lessonEssentials = {
    ['ربّع الفرقين واجمعهما','بهذه الخطوة تحصل على مربّع المسافة.',[['3² + 2² = 13','formula']]],
    ['خذ الجذر لتحصل على المسافة','الجذر التربيعي يعطينا طول الخط المستقيم بين النقطتين.',[['√13 ≈ 3.606','formula']]]
   ],
-  result: 'تحسب math.dist(a1, a2) هذه المسافة مباشرة من إحداثيات النقطتين.'
+  value: '√13 ≈ 3.606',
+  result: 'هذا طول الوتر بين النقطتين. تحسب math.dist(a1, a2) المسافة نفسها مباشرة من الإحداثيات.'
  },
  plotting: {
   lead: 'كل نقطة في الرسم تجمع قيمة x مع قيمة y المقابلة لها. نولّد القيم باستخدام NumPy، ثم نرسم الأزواج باستخدام pyplot.',
@@ -1326,22 +1388,29 @@ const lessonEssentials = {
    ['احسب الارتفاع لكل قيمة','أضف 1 إلى القيمة الأفقية، ثم احسب القيمة المطلقة.',[['que = abs(x + 1)','code']]],
    ['ارسم الأزواج','مرّر القيم الأفقية وارتفاعاتها إلى دالة الرسم.',[['plt.plot(x, que)','code']]]
   ],
-  result: 'يبدأ الخط عند (10, 11) وينتهي عند (30, 31). تضيف title العنوان، وتُظهر grid الشبكة، وتعرض show الرسم.'
+  value: '(10, 11) → (30, 31)',
+  result: 'يظهر خط مستقيم لأن x + 1 موجبة في المجال كله. تضيف title العنوان، وتُظهر grid الشبكة، وتعرض show الرسم.'
  }
 };
 
-function guideIdea(id) {
- const lesson = lessons.find(item => item.id === id);
- const guide = GUIDES[id];
- const brief = lessonEssentials[id];
- const example = id==='arrays'?pairedCells(-1):brief.rows
-  ? `<table class="lg-compare lg-code-comparison" data-example="${id}"><thead><tr>${brief.columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
-     <tbody>${brief.rows.map(row=>`<tr>${row.map((value,index)=>`<td ${index===row.length-1?'data-emphasis':''}>${lessonExampleValue(value)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
-  : `<ol class="lg-worked-steps">${brief.steps.map(([title,explanation,values])=>`
+function workedComparison(id,active=-1){
+ const {columns,rows}=lessonEssentials[id];
+ return `<table class="lg-compare lg-code-comparison" data-example="${id}"><thead><tr>${columns.map(label=>`<th scope="col">${esc(label)}</th>`).join('')}</tr></thead>
+  <tbody>${rows.map((row,i)=>`<tr ${i===active?'data-active-method':''}>${row.map((value,index)=>`<td ${index===row.length-1?'data-emphasis':''}>${lessonExampleValue(value)}</td>`).join('')}</tr>`).join('')}</tbody>
+ </table>`;
+}
+function workedSteps(steps){
+ return `<ol class="lg-worked-steps">${steps.map(([title,explanation,values])=>`
       <li><div class="lg-step-layout">
        <div class="lg-step-copy"><strong>${esc(title)}</strong><p>${learningText(explanation)}</p></div>
        <div class="lg-step-values">${values.map(([value,kind])=>lessonExampleValue(value,kind)).join('')}</div>
       </div></li>`).join('')}</ol>`;
+}
+function guideIdea(id) {
+ const lesson = lessons.find(item => item.id === id);
+ const guide = GUIDES[id];
+ const brief = lessonEssentials[id];
+ const example = id==='arrays'?pairedCells(-1):brief.rows?workedComparison(id):workedSteps(brief.steps);
  const formulaExamples={sympy:[2],arrays:[2],roots:[0],distance:[0,1,2],plotting:[1]};
  const hasDiagram=id==='distance'||id==='plotting';
  const terms = guide.concepts.map((term,index) => {
@@ -1356,7 +1425,10 @@ function guideIdea(id) {
   <header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(brief.title)}</h2></header>
   <div class="lg-learning-goal"><strong>هدف الدرس</strong><p>${learningText(lesson.objective)}</p></div>
   ${hasDiagram?`<div class="lg-worked-layout" data-topic="${id}">${example}${graphSVG(id)}</div>`:example}
-  <div class="lg-example-reading"><strong>ما الذي نلاحظه؟</strong><p>${learningText(brief.result)}</p></div>
+  <div class="lg-example-reading">
+   <div class="lg-reading-result"><strong>${id==='plotting'?'طرفا الخط':'الناتج'}</strong> ${lessonExampleValue(brief.value,'output')}</div>
+   <p>${learningText(brief.result)}</p>
+  </div>
   ${question(guide.checks[0])}
   <details class="ux-reference lg-concept-reference" id="full-context-${id}"><summary>المصطلحات وشرح المذكرة</summary>
    <div class="lg-concepts">${terms}</div><div class="lg-course-context"><p>${learningText(lesson.intro)}</p>
@@ -1420,12 +1492,14 @@ function traceValueTable(headers,rows){
  </tr></thead><tbody>${rows.map(row=>`<tr>${row.map(value=>`<td>${lessonExampleValue(value,'formula')}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
 }
 function traceVisual(id,index){
+ if(id==='libraries'&&[0,1,5,6].includes(index))return workedComparison(id,index===1||index===6?1:0);
  if(id==='arrays'&&index===3)return pairedCells(-1);
  if(id==='roots'&&index===1)return answerProof(id);
  if(id==='sympy'&&index===3)return traceValueTable(
   ['التعبير داخل القيمة المطلقة','قيمة المجهول'],[['a + 6 = 3','a = −3'],['a + 6 = −3','a = −9']]);
+ if(id==='distance'&&index>=3)return `<div class="lg-distance-calculation">${workedSteps(lessonEssentials.distance.steps)}</div>`;
  if(id!=='plotting')return '';
- const samples=index===2?traceValueTable(['القيمة الأفقية x','الارتفاع que'],[['10','11'],['30','31']]):'';
+ const samples=index===2?traceValueTable(['القيمة الأفقية x','الارتفاع que'],[['10','11'],['20','21'],['30','31']]):'';
  return samples+plotPreview(index);
 }
 function traceOutcome(lesson,guide){
@@ -1435,6 +1509,29 @@ function traceOutcome(lesson,guide){
   <p>${learningText(guide.result)}</p>
  </div>`;
 }
+const predictionPrompts={
+ libraries:'ما القيمتان اللتان ستظهران عند استدعاء دالة الجذر بالطريقتين؟',
+ sympy:'ما القيمتان اللتان تحققان |a + 6| = 3؟',
+ arrays:'ما ناتج ضرب العناصر المتقابلة؟ وما قيمة a[0]؟',
+ roots:'ما القيمتان اللتان تجعلان التعبير x² − 3x + 2 مساويًا للصفر؟',
+ distance:'ما طول الوتر بعد تربيع الفرقين وجمعهما وأخذ الجذر؟',
+ plotting:'ما الارتفاع عند x = 10 وعند x = 30؟ وكيف يظهر الخط بينهما؟'
+};
+function tracePrediction(lesson,guide){
+ const {id,output}=lesson;
+ return `<section class="lg-example-prediction" aria-labelledby="prediction-${id}">
+  <h3 id="prediction-${id}">توقّع ناتج المثال</h3>
+  <p>${learningText(predictionPrompts[id])}</p>
+  <details class="ux-reference lg-trace-predict" id="trace-predict-${id}">
+   <summary>اكشف الناتج وتحقّق من توقّعك</summary>
+   <section class="lg-output">
+    <h3>الناتج المرجعي</h3><pre dir="ltr">${lessonExampleValue(output,'output')}</pre>
+    <p>${learningText(guide.result)}</p><h3>كيف أتحقّق؟</h3><p>${learningText(guide.verify)}</p>
+    ${['plotting','distance'].includes(id)?graphSVG(id):''}
+   </section>
+  </details>
+ </section>`;
+}
 function guideExample(id){
  const l=lessons.find(item=>item.id===id),g=GUIDES[id],index=traceIndex(id),step=g.trace[index],last=g.trace.length-1;
  const active=step.lines.map(i=>l.code.split('\n')[i]).join('\n');
@@ -1443,6 +1540,9 @@ function guideExample(id){
  const lineLabel=step.lines.length===1?'السطر':'الأسطر';
  return `<section class="panel activity-panel lesson-tool lg-content" aria-labelledby="learning-part-title"><header class="lg-part-head"><h2 id="learning-part-title" tabindex="-1">${learningText(g.exampleTitle)}</h2><p>${learningText(g.task)}</p></header>
  <div class="lg-trace-controls">
+  <div class="lg-trace-meter"><label for="trace-progress-${id}">الخطوة ${index+1} من ${last+1}</label>
+   <progress class="lg-trace-progress" id="trace-progress-${id}" value="${index+1}" max="${last+1}"></progress>
+  </div>
   <nav class="lg-line-nav" aria-label="خطوات المثال">${steps}</nav>
   <div class="lg-trace-actions">
    ${learningButton('السابق','trace',`data-move="back" data-index="${index-1}" ${index===0?'disabled':''}`)}
@@ -1452,15 +1552,15 @@ function guideExample(id){
  </div>
  <div class="lg-trace-layout"><div class="studio-listing">${tracedCode(l,step)}</div>
   <section class="lg-trace-explanation" aria-live="polite">
-   <small>الخطوة ${index+1} من ${last+1} · ${lineLabel} ${step.lines.map(i=>i+1).join('، ')}</small>
+   <small>${lineLabel} ${step.lines.map(i=>i+1).join('، ')}</small>
    <h3>${learningText(step.title)}</h3><pre class="studio-active" dir="ltr"><code>${esc(active)}</code></pre>
    <p>${learningText(body)}</p><div class="lg-trace-effect"><strong>أثر الخطوة</strong><p>${learningText(step.effect)}</p></div>
    ${traceVisual(id,index)}
    ${index===last?traceOutcome(l,g):''}
   </section>
  </div>
+ ${tracePrediction(l,g)}
  <details class="ux-reference studio-full-code"><summary>عرض الكود الكامل ونسخه</summary>${code(l.code)}</details>
- <details class="ux-reference"><summary>الناتج الكامل وطريقة التحقّق</summary><section class="lg-output"><h3 id="output-title">الناتج المرجعي</h3><pre dir="ltr"><code class="lg-example-value" data-kind="output" dir="ltr">${esc(l.output)}</code></pre><p>${learningText(g.result)}</p><h3>كيف أتحقّق؟</h3><p>${learningText(g.verify)}</p>${['plotting','distance'].includes(id)?graphSVG(id):''}</section></details>
  <details class="ux-reference"><summary>شرح الأسطر من المذكرة</summary><p>${learningText(step.body)}</p><dl class="t221-breakdown">${l.steps.map(([term,text])=>`<div><dt><code dir="auto">${esc(term)}</code></dt><dd>${learningText(text)}</dd></div>`).join('')}</dl></details><p class="lg-simulation-note">محاكاة توضيحية لمثال المذكرة.</p>${question(g.checks[1])}</section>`;
 }
 function distancePractice(){
@@ -1613,13 +1713,18 @@ function changeLearningStage(index){const id=experienceLessonId();if(!id||!Numbe
   $('.vf-learning-navigation')?.scrollIntoView({block:'start',behavior:'instant'});
  });
 }
+function showLearningChange(element){
+ if(element&&!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  element.animate([{opacity:.78},{opacity:1}],{duration:160,easing:'ease-out'});
+ }
+}
 document.addEventListener('click',event=>{const b=event.target.closest?.('[data-learn-action]');if(!b||b.disabled)return;const id=experienceLessonId();if(!id)return;const action=b.dataset.learnAction;if(action==='explore'){
  const allowed={import:['module','direct','alias'],pair:['0','1'],root:['1','2','3']};
  if(!allowed[b.dataset.key]?.includes(b.dataset.value))return;
  UI.values['studio.'+b.dataset.key]=b.dataset.value;render(true);experiencePersist();
  document.querySelector('[data-key="'+b.dataset.key+'"][aria-pressed="true"]')?.focus({preventScroll:true});return;
  }if(action==='stage'){changeLearningStage(Number(b.dataset.stage));return;}if(action==='hint'){const key='hint.'+b.dataset.qid;UI.checked[key]=!UI.checked[key];}else if(action==='trace'){const n=Number(b.dataset.index);if(!Number.isInteger(n)||n<0||n>=GUIDES[id].trace.length)return;UI.values['guide.trace.'+id]=String(n);}else if(action==='distance')UI.values['distance.triangle']=b.dataset.value;
- render(true);experiencePersist();if(action==='trace'){const move=b.dataset.move,control=move&&document.querySelector('.lg-trace-actions [data-move="'+move+'"]:not(:disabled)');(control||document.querySelector('.lg-line-nav [aria-pressed="true"]'))?.focus({preventScroll:true});}else if(action==='distance')document.querySelector('[data-learn-action="distance"][aria-pressed="true"]')?.focus({preventScroll:true});else if(action==='hint')document.querySelector('[data-learn-action="hint"][data-qid="'+CSS.escape(b.dataset.qid)+'"]')?.focus({preventScroll:true});
+ render(true);experiencePersist();if(action==='trace'){const move=b.dataset.move,control=move&&document.querySelector('.lg-trace-actions [data-move="'+move+'"]:not(:disabled)');(control||document.querySelector('.lg-line-nav [aria-pressed="true"]'))?.focus({preventScroll:true});showLearningChange($('.lg-trace-explanation'));}else if(action==='distance')document.querySelector('[data-learn-action="distance"][aria-pressed="true"]')?.focus({preventScroll:true});else if(action==='hint')document.querySelector('[data-learn-action="hint"][data-qid="'+CSS.escape(b.dataset.qid)+'"]')?.focus({preventScroll:true});
 });
 // Validate before the existing handlers record answers and scores.
 document.addEventListener('click',event=>{
@@ -1663,6 +1768,7 @@ document.addEventListener('click',event=>{
   const bounds=element.getBoundingClientRect();
   if(bounds.top<90||bounds.bottom>innerHeight-140)element.scrollIntoView({block:'center',behavior:'instant'});
   element.focus({preventScroll:true});
+  if(submitted)showLearningChange(element);
  });
 });
 document.addEventListener('click',event=>{
@@ -1681,7 +1787,7 @@ document.addEventListener('input',event=>{const key=event.target.dataset?.bind;i
 document.addEventListener('click',event=>{const b=event.target.closest?.('[data-act="course-part"]');if(!b||b.disabled||!path.startsWith('/exam'))return;if(new URLSearchParams(path.split('?')[1]||'').has('part')){notebookRememberLocation('/exam/?q='+(Number(b.dataset.group)+1));delete UI.values['guide.exam.query'];experiencePersist();}});
 const beforeGuidedRender=render;
 render=function(keep=false){const id=experienceLessonId();if(id)learningStageFromURL(id);beforeGuidedRender(keep);if(id){const description=$('.lesson-main .page-heading>p');if(description)description.innerHTML=learningText(lessonEssentials[id].lead);const duplicates=$$('.lesson-tool .t221-recommendations');if(learningStage(id)!==4)duplicates.forEach(n=>n.remove());else duplicates.slice(1).forEach(n=>n.remove());}
- const start=$('#nav-start');if(start)start.href='#'+learningResumeRoute();if(/^\/learn\/?$/.test(path)){const p=$('.nb-catalog>.page-heading>p');if(p)p.textContent='ست وحدات بالترتيب. كل وحدة تبدأ بالفكرة، ثم المثال والتجربة وسؤال الفهم. يمكنك متابعة الجزء الذي وصلت إليه.';}
+ const start=$('#nav-start');if(start)start.href='#'+learningResumeRoute();
  if(path.startsWith('/results'))$$('.revision-action a').forEach(a=>{const href=a.getAttribute('href');if(href?.startsWith('#/learn/')&&!href.includes('?'))a.setAttribute('href',href+'?section=example');});
 };
 
@@ -1695,6 +1801,7 @@ function refineLessonComposition(){
 }
 function refineCatalogComposition(){
  for(const index of $$('.pm-index')){index.classList.add('vf-course-grid');for(const row of $$('.pm-row',index)){
+  if(row.closest('.t221-catalog'))continue;
   const id=row.hash.split('/')[2],l=lessons.find(l=>l.id===id);if(!l||row.dataset.visualRefined)return;row.dataset.visualRefined='true';const state=experienceLessonStatus(id),number=$('.nb-index-no',row),status=$('.pm-index-status',row);
   const duration=document.createElement('span');duration.className='vf-lesson-duration';duration.textContent=l.minutes+' دقائق';number.after(duration);
   const detail=document.createElement('span');detail.className='vf-lesson-detail';detail.textContent=state.completed?'اجتزت سؤال الفهم':state.visited?state.detail:'فكرة، مثال، وتجربة قصيرة';status?.append(detail);

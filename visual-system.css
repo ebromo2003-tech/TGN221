@@ -725,6 +725,9 @@ html body #site .lg-answer-validation{color:var(--ds-error);margin:12px 0 0;font
 html body #site .lg-answer-validation:empty{margin:0}
 html body #site .lg-feedback-actions{margin-block:12px 0;gap:8px 12px;flex-wrap:wrap}
 html body #site .lg-worked-answer{margin:12px 0 0}
+html body #site .lg-feedback-actions>.lg-worked-answer{margin:0;max-inline-size:100%}
+html body #site .lg-feedback-actions>.lg-worked-answer[open]{flex-basis:100%}
+html body #site .lg-feedback-actions>.lg-worked-answer>summary{min-block-size:44px;display:flex;align-items:center}
 html body #site .lg-solution-explanation{margin-block:8px 12px}
 html body #site :is(.lg-solution-explanation,.lg-answer-review .feedback p)>b{color:inherit}
 html body #site .lg-answer-reference{
@@ -905,5 +908,139 @@ html body #site .lg-content .lg-short-token{white-space:nowrap}
 html body #site .lg-content .lg-inline-code{font-family:var(--product-code-font);font-size:.92em}
 html body #site .t221-graph .t221-endpoints text{direction:ltr;unicode-bidi:isolate}
 @media(max-width:360px){html body #site .lg-content .lg-short-token{white-space:normal}}
+
+/* Catalog entry points and compact lesson groups. */
+html body #site .t221-catalog>.t221-catalog-heading{
+ grid-template-columns:minmax(0,1fr) minmax(17rem,23rem);
+ gap:16px 36px;
+ align-items:center;
+ margin-block-end:24px;
+}
+html body #site .t221-catalog>.t221-catalog-heading>.pm-overall{grid-row:auto;margin:0;padding:16px 20px}
+html body #site .t221-catalog-heading .px-progress-next{display:none}
+html body #site .t221-catalog-intro h1{margin:0}
+html body #site .t221-catalog-intro p{margin:8px 0 0;color:var(--ds-body)}
+html body #site .t221-catalog .t221-catalog-start{
+ inline-size:fit-content;
+ max-inline-size:100%;
+ margin:16px 0 0;
+ padding:10px 16px;
+ gap:10px;
+ border-color:var(--ds-accent);
+ background:var(--ds-surface);
+}
+html body #site .t221-catalog .t221-catalog-start small{color:var(--ds-body)}
+html body #site .t221-catalog-group+.t221-catalog-group{margin-block-start:24px}
+html body #site .t221-catalog-group>h2{
+ display:flex;
+ gap:14px;
+ align-items:center;
+ margin:0 0 12px;
+ color:var(--ds-ink);
+ font-size:clamp(1.0625rem,2vw,1.25rem);
+ line-height:1.6;
+}
+html body #site .t221-catalog-group>h2::after{content:"";flex:1;border-block-start:1px solid var(--ds-border)}
+html body #site .t221-catalog .vf-course-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+html body #site .t221-catalog .vf-course-grid .pm-row{
+ gap:8px 12px;
+ min-block-size:0;
+ padding:14px 16px;
+ align-content:stretch;
+ transition:background-color 140ms ease,border-color 140ms ease;
+}
+html body #site .t221-catalog .vf-course-grid .nb-index-no{font-size:1.25rem}
+html body #site .t221-catalog .vf-course-grid .nb-index-name{
+ min-block-size:0;
+ min-inline-size:0;
+ font-size:1.125rem;
+ line-height:1.6;
+}
+html body #site .t221-catalog .vf-course-grid .nb-index-name>small{
+ margin-block-start:2px;
+ font-size:.9375rem;
+ line-height:1.75;
+}
+html body #site .t221-catalog .vf-course-grid .lg-inline-code{
+ font: .88em var(--product-code-font);
+ white-space:nowrap;
+}
+html body #site .t221-catalog .vf-course-grid .pm-index-status{
+ flex-direction:row;
+ align-items:center;
+ flex-wrap:wrap;
+ gap:2px 8px;
+ align-self:end;
+}
+html body #site .t221-catalog .vf-course-grid .pm-state-icon{
+ align-self:end;
+ padding:0;
+ max-inline-size:none;
+ min-block-size:24px;
+}
+html body #site .t221-catalog :is(.pm-row,.t221-catalog-start):focus-visible{
+ outline:2px solid var(--ds-focus);
+ outline-offset:3px;
+}
+html body #site .t221-catalog .pm-row:active{background:var(--ds-selected);border-color:var(--ds-accent)}
+@media(hover:hover){
+ html body #site .t221-catalog .vf-course-grid .pm-row:hover,
+ html body #site .t221-catalog .t221-catalog-start:hover{
+  background:var(--ds-selected);
+  border-color:var(--ds-accent);
+ }
+}
+@media(max-width:860px){
+ html body #site .t221-catalog .vf-course-grid{grid-template-columns:minmax(0,1fr);gap:8px}
+}
+@media(max-width:700px){
+ html body #site .t221-catalog>.t221-catalog-heading{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;margin-block-end:20px}
+ html body #site .t221-catalog>.t221-catalog-heading>.pm-overall{grid-column:1;padding:12px 14px}
+ html body #site .t221-catalog .vf-course-grid .pm-row{padding:10px 12px;gap:5px 8px}
+}
+@media(prefers-reduced-motion:reduce){
+ html body #site .t221-catalog .vf-course-grid .pm-row{transition:none}
+}
+
+/* The example keeps code, the intermediate result and its interpretation together. */
+html body #site .lg-reading-result{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+html body #site .lg-example-reading .lg-reading-result samp{padding:0;background:transparent;font-size:1.05rem}
+html body #site .lg-code-comparison tr[data-active-method] td{background:var(--ds-selected)}
+html body #site .lg-distance-calculation{margin-block-start:14px}
+html body #site .lg-distance-calculation .lg-step-layout{grid-template-columns:minmax(0,1fr);gap:6px}
+html body #site .lg-distance-calculation .lg-step-values{display:grid;justify-items:start}
+html body #site .lg-trace-meter{
+ display:grid;
+ grid-template-columns:auto minmax(0,1fr);
+ align-items:center;
+ gap:6px 12px;
+ inline-size:100%;
+ padding-block:2px 5px;
+ color:var(--ds-muted);
+ font-size:.875rem;
+}
+html body #site .lg-trace-progress{
+ inline-size:100%;
+ block-size:5px;
+ border:none;
+ border-radius:999px;
+ appearance:none;
+ background:var(--ds-selected);
+ accent-color:var(--ds-accent);
+}
+html body #site .lg-trace-progress::-webkit-progress-bar{border-radius:999px;background:var(--ds-selected)}
+html body #site .lg-trace-progress::-webkit-progress-value{border-radius:999px;background:var(--ds-accent)}
+html body #site .lg-trace-progress::-moz-progress-bar{border-radius:999px;background:var(--ds-accent)}
+html body #site .lg-example-prediction{
+ margin:16px 0;
+ padding:12px 14px;
+ border:1px solid var(--ds-border);
+ border-radius:var(--ds-radius);
+ background:var(--ds-surface);
+}
+html body #site .lg-example-prediction>h3{margin:0;font-size:1.0625rem;line-height:1.65}
+html body #site .lg-example-prediction>p{margin:3px 0 8px;color:var(--ds-body)}
+html body #site .lg-example-prediction>.lg-trace-predict{margin:0}
+html body #site .lg-trace-explanation .t221-graph svg{font-size:.875rem}
 
 html body #site .lg-content .t221-graph figcaption[dir=rtl]{font-family:var(--product-ui-font);color:var(--ds-muted)}
