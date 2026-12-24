@@ -1834,7 +1834,7 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
 
  const inviteUrl = 'https://chat.whatsapp.com/J7XzjPqa9M46z1OTnnagK7';
  const lifetime = 24000;
- const delay = 300;
+ const delay = 280;
  const quietPeriod = 1200;
  const motion = matchMedia('(prefers-reduced-motion: reduce)');
  const routes = new Set(['/', '/learn', '/results']);
@@ -1848,7 +1848,7 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
  function isBlocked() {
   const currentRoute = location.hash.startsWith('#/') ? location.hash.slice(1) : '/';
   const route = currentRoute.split('?')[0].replace(/\/+$/, '') || '/';
-  return document.hidden || innerHeight < 500 || !routes.has(route) ||
+  return document.hidden || innerHeight < 280 || !routes.has(route) ||
    !!document.querySelector('dialog[open],#menu-toggle[aria-expanded=true],#toast:not([hidden]),#site.active-assessment') ||
    !!document.activeElement?.closest('input,textarea,select,[contenteditable]:not([contenteditable=false])');
  }
@@ -1884,6 +1884,7 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
   card.id = 'tgn-community-invite';
   card.dir = 'rtl';
   card.setAttribute('aria-labelledby', 'ci-title');
+  card.style.setProperty('--ci-lifetime', `${lifetime}ms`);
   card.innerHTML = `
    <a class="ci-join" href="${inviteUrl}" target="_blank" rel="noopener noreferrer">
     <span class="ci-brand" aria-hidden="true"></span>
@@ -1891,7 +1892,7 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
      <span class="ci-link-label">انضم عبر واتساب<span class="ci-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><path d="M7 17 17 7M7 7h10v10"/></svg></span></span>
     </span><span class="ci-sr">، يفتح في تبويب جديد</span>
    </a>
-   <button class="ci-close" type="button" aria-label="إغلاق دعوة المجتمع">
+   <button class="ci-close" type="button" aria-label="إغلاق دعوة مجتمع تقن">
     <svg class="ci-timer" viewBox="0 0 40 40" aria-hidden="true" focusable="false">
      <circle class="ci-ring-track" cx="20" cy="20" r="15"/>
      <circle class="ci-ring" cx="20" cy="20" r="15" pathLength="100" stroke-dasharray="100" stroke-dashoffset="0"/>
@@ -1911,10 +1912,6 @@ render=function(keep=false){renderBeforeVisualRefinement(keep);refineLessonCompo
   });
   document.body.append(card);
 
-  if (!motion.matches) {
-   card.querySelector('.ci-ring').animate([{strokeDashoffset:'0'},{strokeDashoffset:'100'}],
-    {duration:lifetime,easing:'linear',fill:'forwards'});
-  }
   expiryTimer = setTimeout(dismiss, lifetime);
   announcementTimer = setTimeout(() => {
    card.querySelector('.ci-announcement').textContent = 'يمكنك الانضمام إلى مجتمع تقن على واتساب.';
