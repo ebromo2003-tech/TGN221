@@ -728,17 +728,15 @@ html body #site .lg-worked-answer{margin:12px 0 0}
 html body #site .lg-solution-explanation{margin-block:8px 12px}
 html body #site :is(.lg-solution-explanation,.lg-answer-review .feedback p)>b{color:inherit}
 html body #site .lg-answer-reference{
- display:flex;
- flex-wrap:wrap;
- align-items:baseline;
- gap:4px 12px;
  margin-block:10px;
  padding:10px 12px;
  background:var(--ds-selected);
  border-radius:var(--ds-radius);
+ overflow-wrap:anywhere;
 }
 html body #site .lg-answer-reference>b{color:var(--ds-ink)}
-html body #site .lg-solution-fields{flex:0 0 100%;min-width:0;margin:4px 0 0}
+html body #site .lg-answer-reference:has(>.lg-solution-fields)>.lg-solution-divider{display:none}
+html body #site .lg-solution-fields{margin:4px 0 0}
 html body #site .lg-solution-fields>div{
  display:flex;
  justify-content:space-between;

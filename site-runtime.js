@@ -743,7 +743,7 @@ function builderFeedback(id,{complete,ok,hint,explanation,answer,nextId}){
  const checked=UI.checked[id]&&complete;
  if(!checked)return exerciseValidation(id)+`<div class="actions">${button(id,exerciseCopy.check,'data-builder-check','button secondary')}</div>`;
  const next=button('feedback-next',exerciseCopy.next,`data-feedback-next="${nextId}"`);
- const retry=button('course-builder-retry',ok?'أعد السؤال':exerciseCopy.retry,`data-builder-retry data-check="${id}"`,ok?'text-button':'button secondary');
+ const retry=button('course-builder-retry',ok?exerciseCopy.repeat:exerciseCopy.retry,`data-builder-retry data-check="${id}"`,ok?'text-button':'button secondary');
  return exerciseNotice(id,ok,ok?explanation:hint)+
   `<div class="actions lg-feedback-actions">${ok?next:''}${retry}</div>`+
   (ok?'':exerciseDisclosure(id,exerciseSolution(answer,explanation),next));
@@ -903,12 +903,12 @@ reviewDetails=function(a,qs){
  const reviews=shown.map((q,index)=>{
   const next=shown[index+1];
   return `<details class="review-detail ${correct(q,a.answers[q.id])?'correct':'needs-review'}" id="review-${q.id}">
-   <summary><span>${qs.indexOf(q)+1} / ${topicLabels[q.topic]} · ${exerciseCopy.solution}</span>
+   <summary><span>${qs.indexOf(q)+1} / ${topicLabels[q.topic]} · ${exerciseCopy.showSolution}</span>
     <strong>${E.earned(q,a.answers[q.id]).toFixed(2).replace(/\.00$/,'')} / ${q.marks}</strong>
    </summary>
    <div><h3>${learningText(q.prompt)}</h3>
     ${q.code&&!q.template?code(q.code):''}
-    <div class="answer-comparison"><div><b>إجابتك</b><pre dir="auto">${esc(E.display(q,a.answers[q.id])||'—')}</pre></div></div>
+    <div class="answer-comparison"><div><b>${exerciseCopy.response}</b><pre dir="auto">${esc(E.display(q,a.answers[q.id])||'—')}</pre></div></div>
     ${exerciseSolution(exerciseAnswer(q),exerciseExplanations[q.id]?.solution||q.explanation,q.template?code(q.code):'')}
     <div class="actions lg-feedback-actions">
      ${next?button('feedback-next',exerciseCopy.next,`data-results-next="${next.id}"`):''}
@@ -979,16 +979,18 @@ const courseRender=render;
 render=function(keep=false){courseRender(keep);const id=experienceLessonId(),l=lessons.find(l=>l.id===id),description=document.querySelector('.lesson-main .page-heading>p');if(l&&description)description.textContent=l.description;const start=$('#nav-start');if(start)start.href='#'+nextCourseRoute();if(path.startsWith('/results')){const copy=$('.performance-story>.section-heading .page-heading>p');const a=selectedAttempt();if(copy&&a)copy.textContent=(a.questionIds.length===22?'تدريب شامل من المذكرة · 40 درجة':'إعادة مركّزة · '+score(attemptQuestions(a),a.answers).total+' درجة')+' · '+new Date(a.at).toLocaleDateString('ar-BH',{timeZone:'Asia/Bahrain'});}const guidanceTarget=id==='plotting'?$('.lesson-tool'):path.startsWith('/results')?$('.performance-story'):path==='/'?$('.nb-final-copy'):null;if(guidanceTarget)guidanceTarget.insertAdjacentHTML('beforeend',studentRecommendations());if(path.startsWith('/mock-exam')&&P.draft)$$('[data-act="mock-index"]').forEach(b=>{const q=draftQuestions()[Number(b.dataset.index)];if(q)b.classList.toggle('answered',isAnswered(q,P.draft.answers[q.id]));});};
 
 const exerciseCopy=Object.freeze({
- check:'تحقّق من الإجابة',
- correct:'إجابة صحيحة',
- incorrect:'إجابة غير صحيحة',
- hint:'تلميح',
- retry:'حاول مرة أخرى',
- solution:'عرض الحل',
- answer:'الإجابة الصحيحة',
+ check:'تحقّق من إجابتك',
+ response:'إجابتك',
+ correct:'إجابتك صحيحة',
+ incorrect:'إجابتك غير صحيحة',
+ hint:'التلميح',
+ retry:'أعد المحاولة',
+ repeat:'أعد السؤال',
+ showSolution:'اعرض الحل',
+ solution:'الحل',
  explanation:'التفسير',
  next:'السؤال التالي',
- choose:'اختر إجابة أولًا.',
+ choose:'اختر إجابتك أولًا.',
  enter:'أدخل إجابتك أولًا.'
 });
 
@@ -1012,7 +1014,7 @@ const choiceHints={
  'guided-plotting-0':[null,'ارجع إلى سطر الاستيراد وطابق np مع اسم المكتبة قبل as.','تتبّع الاسم np إلى سطر استيراده قبل البحث عن دالة التوليد.'],
  'guided-plotting-1':['احسب x + 1 عند أصغر قيمة لـx وتحقّق من إشارتها.',null,'افحص قيم x + 1 في المجال نفسه لتحديد أين يمكن أن يتغيّر اتجاه الخط.'],
  'guided-plotting-2':[null,'جرّب التمييز بين الأمر الذي يعرض الرسم والأمر الذي يغيّر إعدادات الشبكة.','راجع سطر استيراد مكتبة الرسم واستخدم الاسم المختصر المكتوب بعد as.'],
- 'check-libraries':[null,'راجع سطر الاستيراد. هل استوردت الوحدة كاملة أم الدالة وحدها؟','اقرأ الاسم الذي يأتي بعد import وحدّد هل هو اسم مكتبة أم اسم دالة.','افصل بين جملة الاستيراد الموجودة في السؤال والاستدعاء الذي يمرّر العدد 9.'],
+ 'check-libraries':[null,'راجع سطر الاستيراد. ما الاسم الذي أصبح متاحًا للاستخدام مباشرةً؟','اقرأ الاسم الذي يأتي بعد import وحدّد هل هو اسم مكتبة أم اسم دالة.','افصل بين جملة الاستيراد الموجودة في السؤال والاستدعاء الذي يمرّر العدد 9.'],
  'check-sympy':[null,'اطرح 6 من طرفَي كل معادلة، ثم تحقّق بالتعويض.','عوّض بكل قيمة في |a + 6| وتحقّق هل تحصل على 3.','حلّ أيضًا الحالة التي يكون فيها a + 6 مساويًا لـ -3.'],
  'check-arrays':[null,'بدّل الجمع إلى ضرب بين كل عنصر والعنصر المقابل له.','احسب قيمة واحدة جديدة لكل فهرس بدل ضمّ القائمتين.','ضع حاصل ضرب العنصرين عند الفهرس صفر أولًا، ثم حاصل ضرب الزوج التالي.'],
  'check-roots':[null,'انقل معامل أعلى قوّة إلى بداية القائمة، وضع الثابت في نهايتها.','اقرأ إشارة معامل x مباشرة من المعادلة قبل وضعه في الخانة الثانية.','استخدم أقواس القائمة المربّعة للاحتفاظ بترتيب المعاملات.'],
@@ -1071,8 +1073,8 @@ const fieldHints={
 };
 const exerciseExplanations={
  'check-libraries':{
-  correct:'استوردت sqrt مباشرةً، لذلك تستدعيها باسمها sqrt(9).',
-  solution:'يتيح from math import sqrt استدعاء الدالة باسمها مباشرةً، والناتج هو 3.0.'
+  correct:'استوردت الدالة مباشرةً، لذلك تستدعيها باسمها sqrt(9).',
+  solution:'يتيح from math import sqrt استدعاء الدالة باسمها مباشرةً. قيمة الناتج 3.0.'
  },
  'past-mcq-7':{
   correct:'تعيد random() عددًا عشريًا من الصفر شاملًا إلى الواحد غير شامل.',
@@ -1098,12 +1100,15 @@ function exerciseHint(q,response){
  const field=q.fields.find(item=>!E.fieldCorrect(q,item,parts[item.key],parts));
  return hints?.[field?.key];
 }
+function exerciseLine(label,message){
+ return `<b>${label}</b> · ${learningText(message)}`;
+}
 function exerciseNotice(id,ok,message){
  return `<section class="lg-answer-review">
   <div class="feedback ${ok?'success':'error'}" id="nb-feedback-${id}" tabindex="-1" role="status" aria-live="polite" aria-atomic="true">
    <span class="nb-feedback-symbol" aria-hidden="true">${ok?'✓':'✕'}</span>
    <div><strong>${ok?exerciseCopy.correct:exerciseCopy.incorrect}</strong>
-    <p>${ok?'':`<b>${exerciseCopy.hint}</b> · `}${learningText(message)}</p>
+    ${message?`<p>${exerciseLine(ok?exerciseCopy.explanation:exerciseCopy.hint,message)}</p>`:''}
    </div>
   </div>
  </section>`;
@@ -1115,12 +1120,12 @@ function exerciseAnswer(q){
   <div><dt>${esc(field.label)}</dt><dd><code dir="ltr">${esc(answers[field.key])}</code></dd></div>`).join('')}</dl>`;
 }
 function exerciseSolution(answer,explanation,extra=''){
- return `<div class="lg-answer-reference"><b>${exerciseCopy.answer}</b>${answer}</div>
-  <p class="lg-solution-explanation"><b>${exerciseCopy.explanation}</b> · ${learningText(explanation)}</p>${extra}`;
+ return `<div class="lg-answer-reference"><b>${exerciseCopy.solution}</b><span class="lg-solution-divider" aria-hidden="true"> · </span>${answer}</div>
+  <p class="lg-solution-explanation">${exerciseLine(exerciseCopy.explanation,explanation)}</p>${extra}`;
 }
 function exerciseDisclosure(id,solution,next=''){
  return `<details class="ux-reference lg-worked-answer" id="worked-answer-${id}">
-  <summary>${exerciseCopy.solution}</summary>${solution}
+  <summary>${exerciseCopy.showSolution}</summary>${solution}
   ${next?`<div class="actions lg-feedback-actions">${next}</div>`:''}
  </details>`;
 }
@@ -1195,8 +1200,10 @@ function answerProof(id){
 }
 function miniHint(q){
  const open=!!UI.checked['hint.'+q.id];
- return `${learningButton(open?'إخفاء التلميح':'أحتاج تلميحًا','hint',`data-qid="${q.id}" aria-expanded="${open}" aria-controls="hint-${q.id}"`,'text-button')}
-  <p class="lg-hint" id="hint-${q.id}" ${!open?'hidden':''}>${learningText(q.hint||GUIDES[q.topic]?.hint||'ارجع إلى المطلوب وحدّد وظيفة كل جزء من الكود.')}</p>`;
+ const hint=q.hint||GUIDES[q.topic]?.hint;
+ if(!hint)return '';
+ return `${learningButton(open?'أخفِ التلميح':'اعرض التلميح','hint',`data-qid="${q.id}" aria-expanded="${open}" aria-controls="hint-${q.id}"`,'text-button')}
+  <p class="lg-hint" id="hint-${q.id}" ${!open?'hidden':''}>${exerciseLine(exerciseCopy.hint,hint)}</p>`;
 }
 const questionBeforeGuided=question;
 function exerciseNext(q){
@@ -1235,7 +1242,7 @@ question=function(q){
   check.textContent=exerciseCopy.check;
   check.disabled=false;
   const instruction=panel.querySelector('.nb-answer-instruction');
-  if(instruction)instruction.textContent=q.options?'اختر إجابة، ثم تحقّق منها.':'أكمل إجابتك، ثم تحقّق منها.';
+  if(instruction)instruction.textContent=q.options?'اختر إجابتك، ثم تحقّق منها.':'أكمل إجابتك، ثم تحقّق منها.';
   actions.insertAdjacentHTML('beforebegin',exerciseValidation(q.id));
   if(mini||final)actions.insertAdjacentHTML('afterend',`<div class="lg-hint-control">${miniHint(q)}</div>`);
   return host.innerHTML;
@@ -1245,7 +1252,7 @@ question=function(q){
  const next=exerciseNext(q);
  const proof=final?answerProof(q.topic):'';
  const retry=actions.querySelector('button');
- retry.textContent=ok?'أعد السؤال':exerciseCopy.retry;
+ retry.textContent=ok?exerciseCopy.repeat:exerciseCopy.retry;
  retry.className=ok?'text-button':'button secondary';
  panel.querySelector('.feedback')?.remove();
  actions.classList.add('lg-feedback-actions');
